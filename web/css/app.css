@@ -190,7 +190,7 @@ dialog>header strong{font-size:16px;margin-right:auto;overflow-wrap:anywhere}dia
   .velocidade,.legenda,.divisa{display:none}
 }
 @media (max-width:620px){
-  #subtitulo{display:none}#topo{flex-wrap:wrap}.tempo{min-width:0}
+  #subtitulo,#b-pasta,#b-captura{display:none!important}#topo .acoes{flex-wrap:nowrap;flex:none}.tempo{min-width:0}
   html:has(body:not(.vazio):not(.sem-paineis):not(.embutido):not(.tela-cheia)){overflow:auto;height:auto}
   body:not(.vazio):not(.sem-paineis):not(.embutido):not(.tela-cheia){grid-template:"topo" auto "vista" 46vh "linha" auto "esq" auto "dir" auto/minmax(0,1fr);overflow:visible;height:auto}
   #esquerda .lista{max-height:240px}.s-modelos{max-height:none}

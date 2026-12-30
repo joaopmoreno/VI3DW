@@ -300,7 +300,7 @@ const app = {
   /** Miniatura para a lista de modelos, tirada da própria cena. */
   async fotografar(item, vez) {
     await new Promise((ok) => setTimeout(ok, 350));
-    if (vez !== this.pedido || !this.asset || viewer.exportando) return;
+    if (vez !== this.pedido || !this.asset || viewer.exportando || viewer.outro) return;
     viewer.desenhar();
     const c = document.createElement('canvas'), f = viewer.canvas, l = Math.min(f.width, f.height) * 0.86;
     c.width = c.height = 56;

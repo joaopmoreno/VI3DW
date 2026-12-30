@@ -171,8 +171,23 @@ def analise(t, b, base):
     t.ok(r["normal"] == [1, 1, 0.06] and not r["boneco"], "volta ao normal", r["normal"])
     # Placa que encara a camera
     ev("abre('ave.bbmodel')")
-    r = ev("""async () => { const T = await import('three'), v = v3d.viewer, s = []; for (const vista of ['frente', 'direita', 'cima']) { v.cam.vista(vista); v.cam.pular(); for (const modo of ['lookat', 'rotate', 'lookat_y']) { const p = v.asset.placas[0]; p.modo = modo; v.desenhar(); p.m.updateWorldMatrix(true, false); const n = new T.Vector3(0, 0, 1).transformDirection(p.m.matrixWorld), d = v.cam.camera.position.clone().sub(new T.Vector3().setFromMatrixPosition(p.m.matrixWorld)).normalize(); if (modo === 'lookat_y') { s.push(Math.abs(n.y) < 1e-5 ? 1 : 0); } else s.push(n.dot(d)); } } return s; }""")
-    t.ok(all(x > 0.97 for x in r), "placa do Blockbench encara a camera de qualquer lado", r)
+    r = ev("""async () => {
+      const T = await import('three'), v = v3d.viewer, s = [], onde = [];
+      for (const vista of ['frente', 'direita', 'cima']) {
+        v.cam.vista(vista); v.cam.pular(); v.pedir(3); await espera(250);
+        const c = v.cam.camera, p = v.asset.placas[0];
+        onde.push(c.position.toArray().map((x) => x.toFixed(1)).join());
+        for (const modo of ['lookat', 'rotate', 'lookat_y', 'rotate_y']) {
+          p.modo = modo; v.desenhar(); p.m.updateWorldMatrix(true, false);
+          const n = new T.Vector3(0, 0, 1).transformDirection(p.m.matrixWorld), alvo = modo.startsWith('rotate') ? new T.Vector3(0, 0, 1).applyQuaternion(c.quaternion) : c.position.clone().sub(new T.Vector3().setFromMatrixPosition(p.m.matrixWorld));
+          if (modo.endsWith('_y')) { if (vista === 'cima') { s.push(Math.abs(n.y) < 1e-5 ? 1 : 0); continue; } alvo.y = 0; }
+          s.push(+n.dot(alvo.normalize()).toFixed(4));
+        }
+      }
+      v.asset.placas[0].modo = 'lookat';
+      return [s, new Set(onde).size];
+    }""")
+    t.ok(r[1] == 3 and all(x > 0.999 for x in r[0]), "placa do Blockbench encara a camera de qualquer lado", r)
     t.ok(not pg.erros, "sem erros", pg.erros)
 
 
@@ -285,6 +300,7 @@ def celular(t, b, base):
     t.ok(ev("document.documentElement.scrollWidth <= innerWidth"), "inicio cabe na largura")
     ev("abre('ave.bbmodel')"); pg.wait_for_timeout(300)
     t.ok(ev("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura", ev("document.documentElement.scrollWidth"))
+    t.ok(ev("document.querySelector('#topo').getBoundingClientRect().height") < 60, "topo em uma linha so", ev("document.querySelector('#topo').getBoundingClientRect().height"))
     ev("() => document.querySelector('#direita').scrollIntoView()"); pg.wait_for_timeout(200)
     t.ok(ev("scrollY") > 300 and ev("document.querySelector('.abas').getBoundingClientRect().top") < 700, "a pagina rola ate os paineis", ev("scrollY"))
     pg.click(".abas button:has-text('Ossos')"); t.ok(ev("document.querySelectorAll('.osso').length") >= 3, "aba Ossos funciona no celular")
