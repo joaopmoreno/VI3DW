@@ -310,6 +310,7 @@ png(C("minecraft", "textures", "item", "espada.png"), 16, 16, lambda x, y: (180,
 gravar(C("minecraft", "models", "block", "pedra.json"), {"parent": "minecraft:block/cube_all", "textures": {"all": "vi3dw:block/pedra"}})
 gravar(C("minecraft", "models", "block", "porta.json"), {"parent": "minecraft:block/door_bottom_left", "textures": {"bottom": "vi3dw:block/pedra", "top": "vi3dw:block/pedra"}})
 gravar(C("minecraft", "models", "block", "cerca.json"), {"parent": "block/fence_inventory", "textures": {"texture": "vi3dw:block/pedra"}})
+gravar(C("minecraft", "models", "block", "lanterna.json"), {"parent": "minecraft:block/template_hanging_lantern", "textures": {"lantern": "vi3dw:block/pedra"}})
 gravar(C("minecraft", "models", "item", "espada.json"), {"parent": "item/handheld", "textures": {"layer0": "vi3dw:item/espada"}})
 
 faces6 = lambda uv, tex=0: {f: {"uv": uv, "texture": tex} for f in ("north", "south", "east", "west", "up", "down")}

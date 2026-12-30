@@ -18,6 +18,7 @@ FORMATOS = [
     (["heroi.md3", "heroi.png"], 108, 0, 1, 1), (["caixa.off"], 12, 0, 0, 0), (["caixa.dae"], 4, 0, 1, 0), (["caixa.lwo"], 4, 0, 0, 0), (["caixa.x"], 4, 0, 0, 0), (["cena_three.json"], 12, 0, 0, 0), (["caixa.vox"], 28, 0, 0, 0), (["ave.bbmodel"], 590, 3, 2, 1),
     (["minecraft/criatura.geo.json", "minecraft/criatura.animation.json", "minecraft/criatura.png"], 72, 6, 3, 1), (["minecraft/models/block/pedra.json", "minecraft/textures/block/pedra.png"], 12, 0, 0, 1),
     (["minecraft/models/block/porta.json", "minecraft/textures/block/pedra.png"], 10, 0, 0, 1), (["minecraft/models/block/cerca.json", "minecraft/textures/block/pedra.png"], 48, 0, 0, 1),
+    (["minecraft/models/block/lanterna.json", "minecraft/textures/block/pedra.png"], 30, 0, 0, 1),
     (["minecraft/models/item/espada.json", "minecraft/textures/item/espada.png"], 132, 0, 0, 1), (["minecraft/armadura_epicfight.json", "minecraft/respirar_epicfight.json"], 2, 2, 1, 0),
 ]
 RESUMO = "() => ({ tri: Math.round(v3d.medidas.triangulos), ossos: v3d.medidas.ossos, clipes: v3d.asset.clipes.length, tex: v3d.medidas.texturas.size, faltando: [...v3d.asset.faltando] })"

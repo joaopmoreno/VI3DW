@@ -56,6 +56,19 @@ VANILLA['block/button_inventory'] = { elements: [todo([5, 6, 6], [11, 10, 10])] 
 VANILLA['block/template_torch'] = { elements: [{ from: [7, 0, 7], to: [9, 10, 9], faces: { down: { uv: [7, 13, 9, 15], texture: '#torch' }, up: { uv: [7, 6, 9, 8], texture: '#torch' } } },
   { from: [7, 0, 0], to: [9, 16, 16], faces: { west: { uv: [0, 0, 16, 16], texture: '#torch' }, east: { uv: [0, 0, 16, 16], texture: '#torch' } } }, { from: [0, 0, 7], to: [16, 16, 9], faces: { north: { uv: [0, 0, 16, 16], texture: '#torch' }, south: { uv: [0, 0, 16, 16], texture: '#torch' } } }] };
 
+// Lanternas: corpo, tampa e a alça (ou corrente) em dois planos cruzados. h é a altura em que ficam.
+const lanterna = (h, alca) => {
+  const f = (uv) => ({ uv, texture: '#lantern' }), lados = (uv) => Object.fromEntries(LADOS.map((l) => [l, f(uv)])), giro = { origin: [8, 8, 8], axis: 'y', angle: 45 };
+  return { elements: [
+    { from: [5, h, 5], to: [11, h + 7, 11], faces: { down: f([0, 9, 6, 15]), up: f([0, 9, 6, 15]), ...lados([0, 2, 6, 9]) } },
+    { from: [6, h + 7, 6], to: [10, h + 9, 10], faces: { up: f([1, 10, 5, 14]), ...lados([1, 0, 5, 2]) } },
+    { from: [6.5, alca[0], 8], to: [9.5, alca[1], 8], rotation: giro, shade: false, faces: { north: f([14, 1, 11, 1 + alca[1] - alca[0]]), south: f([11, 1, 14, 1 + alca[1] - alca[0]]) } },
+    { from: [8, alca[2], 6.5], to: [8, alca[3], 9.5], rotation: giro, shade: false, faces: { west: f([14, 12 - alca[3] + alca[2], 11, 12]), east: f([11, 12 - alca[3] + alca[2], 14, 12]) } },
+  ] };
+};
+VANILLA['block/template_lantern'] = lanterna(0, [9, 11, 9, 11]);
+VANILLA['block/template_hanging_lantern'] = lanterna(1, [11, 15, 10, 16]);
+
 VANILLA['block/leaves'] = VANILLA['block/cube_all'];
 VANILLA['block/tinted_cross'] = VANILLA['block/cross'];
 VANILLA['block/cube_column_horizontal'] = VANILLA['block/cube_column'];

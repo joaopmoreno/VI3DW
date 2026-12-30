@@ -357,7 +357,9 @@ const app = {
 };
 const temMeioTom = (t) => {
   const im = t.image; if (!im?.width || im.data || im.width * im.height > 4e6) return false;
-  const c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const c = document.createElement('canvas');
+  c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, im.width, im.height).data; let n = 0;
   for (let i = 3; i < d.length; i += 4) if (d[i] > 8 && d[i] < 247) n++;
   return n > d.length / 4 * 0.002;

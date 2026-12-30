@@ -25,7 +25,7 @@ Primeira versão numerada.
 
 ### Formatos
 - `.blend` abre no próprio site, com o Blender rodando no navegador.
-- `.md3` com animação; billboard, malha de textura e spline do Blockbench; portas, cercas, muros e botões do Minecraft; `.fbx` com várias camadas de animação.
+- `.md3` com animação; billboard, malha de textura e spline do Blockbench; portas, cercas, muros, lanternas e botões do Minecraft; `.fbx` com várias camadas de animação.
 
 ### Uso
 - Versão em inglês.
