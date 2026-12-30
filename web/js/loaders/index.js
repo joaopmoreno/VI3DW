@@ -9,7 +9,7 @@ const TRES = new Set(['gltf', 'glb', 'vrm', 'fbx', 'dae', 'zae', 'kmz', 'obj', '
 const ASSIMP = new Set(['x', 'md3', 'md5mesh', 'smd', 'b3d', 'ms3d', 'ac', 'ac3d', 'acc', 'ase', 'ask', 'off', 'irr', 'irrmesh', 'mdl', 'mdc', 'hmp', 'q3o', 'q3s', 'ter', 'nff', 'enff', 'lws', 'dxf', 'cob', 'scn', 'ogex', 'xgl', 'zgl', 'csm', 'ndo', 'm3d', 'assbin']);
 const BLENDER = new Set(['blend', 'abc']);
 const RESERVA_BLENDER = new Set(['fbx', 'obj', 'usd', 'usda', 'usdc', 'usdz', 'ply', 'stl', 'bvh']);
-const RESERVA_ASSIMP = new Set(['fbx', 'dae', 'obj', '3ds', 'lwo', 'ply', 'stl', '3mf', 'bvh', 'iqm']);
+const RESERVA_ASSIMP = new Set(['md3', 'fbx', 'dae', 'obj', '3ds', 'lwo', 'ply', 'stl', '3mf', 'bvh', 'iqm']);
 export const EXTENSOES = [...new Set(['bbmodel', 'json', 'iqm', ...BLENDER, ...TRES, ...ASSIMP])];
 const NAO_ABREM = { max: '3ds Max', ma: 'Maya', mb: 'Maya', c4d: 'Cinema 4D', ztl: 'ZBrush', zpr: 'ZBrush', skp: 'SketchUp', sldprt: 'SolidWorks', uasset: 'Unreal', prefab: 'Unity', '3dm': 'Rhino' };
 
@@ -179,7 +179,7 @@ const LEITORES = {
     if (!tem) throw new Error('nenhuma malha encontrada');
     return { raiz, clipes: raiz.animations ?? [], info: { Tipo: 'Universal Scene Description' } };
   },
-  async vox(c) { const { VOXLoader } = await import('three/addons/loaders/VOXLoader.js'); const r = new VOXLoader().parse(await c.item.file.arrayBuffer()); if (!r?.scene) throw new Error('VOX inválido.'); return { raiz: r.scene, clipes: r.scene.animations ?? [], info: { Tipo: 'MagicaVoxel' } }; },
+  async vox(c) { const { VOXLoader, buildMesh } = await import('three/addons/loaders/VOXLoader.js'); const r = new VOXLoader().parse(await c.item.file.arrayBuffer()); if (!r?.chunks?.length) throw new Error('O arquivo não é um VOX válido.'); r.scene ??= new THREE.Group().add(...r.chunks.map((x) => buildMesh(x))); return { raiz: r.scene, clipes: r.scene.animations ?? [], info: { Tipo: 'MagicaVoxel' } }; },
   async lwo(c) { const { LWOLoader } = await import('three/addons/loaders/LWOLoader.js'); const r = new LWOLoader(c.manager).parse(await c.item.file.arrayBuffer(), '', semExtensao(c.item.nome)); return { raiz: new THREE.Group().add(...r.meshes), info: { Tipo: 'LightWave' } }; },
   async wrl(c) { const { VRMLLoader } = await import('three/addons/loaders/VRMLLoader.js'); return { raiz: new VRMLLoader(c.manager).parse(await c.item.file.text(), ''), info: { Tipo: 'VRML' } }; },
   async bbmodel(c) { return abrirBbmodel(await lerJson(c.item), c); },
@@ -213,6 +213,7 @@ const LEITORES = {
   },
   async epicfight(c) { const { abrirEpicFight } = await import('./epicfight.js'); return abrirEpicFight(await lerJson(c.item), c); },
   async assjson(c) { const { montarAssJson } = await import('./assimp.js'); return montarAssJson(await lerJson(c.item), c); },
+  async md3(c) { const { abrirMd3 } = await import('./md3.js'); return abrirMd3(await c.item.file.arrayBuffer(), c); },
   async iqm(c) { const { abrirIqm } = await import('./iqm.js'); return abrirIqm(await c.item.file.arrayBuffer(), c); },
 };
 Object.assign(LEITORES, { glb: LEITORES.gltf, vrm: LEITORES.gltf, zae: LEITORES.kmz, usda: LEITORES.usd, usdc: LEITORES.usd, usdz: LEITORES.usd, vrml: LEITORES.wrl });
@@ -253,7 +254,7 @@ export async function abrir(item, { conjunto, renderer, progresso = () => {}, co
 
   let r, primeiro;
   const warn = console.warn;
-  console.warn = (...a) => { const t = a.filter((x) => typeof x === 'string').join(' '); if (/THREE\.|Loader/.test(t) && !/Z-UP/i.test(t)) avisosLeitor.push(traduzirAviso(t)); warn(...a); };
+  console.warn = (...a) => { const t = a.filter((x) => typeof x === 'string').join(' '); if (/THREE\.|Loader/.test(t) && !/Z-UP|has been deprecated/i.test(t)) avisosLeitor.push(traduzirAviso(t)); warn(...a); };
   try {
     for (const t of tentativas) {
       try { r = await t(ctx); break; } catch (e) { primeiro ??= e; console.info(`Leitor falhou para ${item.nome}:`, e); }
@@ -300,7 +301,7 @@ function copiarTransformacao(de, para) { if (de.isScene) { para.position.copy(de
 
 function traduzirAviso(t) {
   if (/more than 4 skinning weights/i.test(t)) return 'Há vértices com mais de 4 ossos; os menores pesos foram descartados na exibição.';
-  if (/multiple layers/i.test(t)) return 'Uma animação tem várias camadas; só a primeira é reproduzida.';
+  if (/layers animate the same/i.test(t)) return 'Duas camadas de animação mexem no mesmo osso; nele, vale a primeira.';
   if (/layered textures/i.test(t)) return 'Texturas em camadas: só a primeira camada aparece.';
   if (/Image type/i.test(t)) return `Uma textura embutida não tem extensão reconhecida (${t.split('"')[1] ?? ''}). Dê a ela um nome terminado em .png antes de exportar.`;
   if (/Undefined filename/i.test(t)) return 'Uma textura do arquivo está sem nome e não pôde ser lida.';

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><contributor><authoring_tool>VI3DW testes</authoring_tool></contributor><up_axis>Y_UP</up_axis></asset>
+<library_geometries><geometry id="g" name="caixa"><mesh><source id="p"><float_array id="pa" count="12">0 0 0 1 0 0 0 1 0 0 0 1</float_array><technique_common><accessor source="#pa" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+<vertices id="v"><input semantic="POSITION" source="#p"/></vertices><triangles count="4"><input semantic="VERTEX" source="#v" offset="0"/><p>0 2 1 0 1 3 0 3 2 1 2 3</p></triangles></mesh></geometry></library_geometries>
+<library_animations><animation id="a"><source id="ai"><float_array id="aia" count="2">0 1</float_array><technique_common><accessor source="#aia" count="2"><param name="TIME" type="float"/></accessor></technique_common></source>
+<source id="ao"><float_array id="aoa" count="6">0 0 0 0 2 0</float_array><technique_common><accessor source="#aoa" count="2" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+<source id="an"><Name_array id="ana" count="2">LINEAR LINEAR</Name_array><technique_common><accessor source="#ana" count="2"><param name="INTERPOLATION" type="name"/></accessor></technique_common></source>
+<sampler id="as"><input semantic="INPUT" source="#ai"/><input semantic="OUTPUT" source="#ao"/><input semantic="INTERPOLATION" source="#an"/></sampler><channel source="#as" target="n/t"/></animation></library_animations>
+<library_visual_scenes><visual_scene id="s"><node id="n" name="caixa"><translate sid="t">0 0 0</translate><instance_geometry url="#g"/></node></visual_scene></library_visual_scenes><scene><instance_visual_scene url="#s"/></scene></COLLADA>

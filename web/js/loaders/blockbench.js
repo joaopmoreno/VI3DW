@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Molang, curva } from './molang.js';
 import { filtroPixel, carregarTextura, semExtensao, nomeBase } from '../files.js';
 import { VANILLA, MOTIVOS } from './vanilla.js';
+import { PADROES } from '../itens.js';
 
 const G = Math.PI / 180;
 const UNIDADE = 1 / 16;
@@ -53,6 +54,9 @@ function lerBbmodel(json, nome) {
         reescalar: !!e.rescale, faces: e.faces ?? {} };
     }
     if (tipo === 'mesh') return { ...comum, tipo, vertices: e.vertices ?? {}, faces: e.faces ?? {}, suave: e.shading === 'smooth' };
+    if (tipo === 'billboard') return { ...comum, tipo, tamanho: e.size ?? [2, 2], desloc: e.offset ?? [0, 0], face: e.faces?.front ?? {}, modo: e.facing_mode ?? 'lookat' };
+    if (tipo === 'texture_mesh') return { ...comum, tipo, textura: e.texture, nomeTextura: e.texture_name, pivo: vet(e.local_pivot), escala: vet(e.scale, [1, 1, 1]) };
+    if (tipo === 'spline' || tipo === 'spline_mesh') return { ...comum, tipo: 'spline', vertices: e.vertices ?? {}, handles: e.handles ?? {}, curvas: e.curves ?? {}, textura: e.texture, anel: +e.radial_resolution || 6, passos: +e.tubular_resolution || 12, raio: +e.radius_multiplier || 1, uvModo: e.uv_mode ?? 'length_accurate', suave: e.shading === 'smooth', soCaminho: e.render_mode === 'path' };
     if (tipo === 'locator' || tipo === 'null_object') {
       return { ...comum, tipo, origem: vet(e.position ?? e.origin), ik: e.ik_target && { alvo: e.ik_target, fonte: e.ik_source, polo: e.ik_pole, travar: e.lock_ik_target_rotation } };
     }
@@ -91,6 +95,7 @@ function lerBbmodel(json, nome) {
 
   return {
     nome: json.name || nome, formato, versao, avisos, arvore, texturas,
+    ...(formato === 'java_block' ? { centrar: true, display: { ...PADROES['block/block'], ...json.display } } : {}),
     resolucao: [json.resolution?.width || 16, json.resolution?.height || 16],
     animacoes: (json.animations ?? []).map((a) => lerAnimBbmodel(a, versaoMenor(versao, '5.0'))),
     info: { Tipo: TIPO_FORMATO[formato] ?? formato, 'Versão do arquivo': versao,
@@ -106,7 +111,7 @@ function lerAnimBbmodel(a, antigo) {
     const canais = {};
     for (const k of an.keyframes ?? []) {
       if (['particle', 'sound', 'timeline'].includes(k.channel)) {
-        for (const d of k.data_points ?? []) eventos.push({ tempo: +k.time || 0, tipo: k.channel, texto: d.effect || d.script || nomeBase(d.file ?? '') });
+        for (const d of k.data_points ?? []) eventos.push({ tempo: +k.time || 0, tipo: k.channel, texto: d.effect || d.script || nomeBase(d.file ?? ''), arquivo: d.file, local: d.locator });
         continue;
       }
       if (!['rotation', 'position', 'scale'].includes(k.channel)) continue;
@@ -221,7 +226,7 @@ export function lerAnimacoesBedrock(json) {
     const eventos = [];
     const coletar = (obj, tipo) => {
       for (const [t, v] of Object.entries(obj ?? {})) {
-        for (const e of [v].flat()) eventos.push({ tempo: parseFloat(t) || 0, tipo, texto: typeof e === 'string' ? e : e?.effect ?? '' });
+        for (const e of [v].flat()) eventos.push({ tempo: parseFloat(t) || 0, tipo, texto: typeof e === 'string' ? e : e?.effect ?? '', local: e?.locator });
       }
     };
     coletar(a.sound_effects, 'sound'); coletar(a.particle_effects, 'particle'); coletar(a.timeline, 'timeline');
@@ -269,8 +274,10 @@ export async function lerJava(json, nome, conjunto, item) {
   const junto = {};
   for (const m of [...pilha].reverse()) {
     const texturas = { ...junto.textures, ...m.textures };
+    const display = { ...junto.display, ...m.display };
     Object.assign(junto, m);
     junto.textures = texturas;
+    junto.display = display;
   }
   const refTextura = (r) => {
     for (let i = 0; i < 10 && typeof r === 'string' && r.startsWith('#'); i++) r = valor(junto.textures[r.slice(1)]) ?? null;
@@ -323,7 +330,9 @@ export async function lerJava(json, nome, conjunto, item) {
   }
   if (atual.parent && !/(generated|handheld|block\/block)$/.test(atual.parent) && !junto.elements) avisos.push(`Modelo pai não encontrado: ${atual.parent}`);
   const ts = junto.texture_size;
-  return { nome, formato: 'java_block', avisos, arvore, texturas, resolucao: [16, 16], animacoes: [], centrar: true,
+  const base = PADROES[raizPai] ?? (junto.elements ? PADROES['block/block'] : PADROES['item/generated']);
+  const display = { ...base, ...junto.display };
+  return { nome, formato: 'java_block', avisos, arvore, texturas, resolucao: [16, 16], animacoes: [], centrar: true, display,
     info: { Tipo: 'Modelo de bloco/item Java', ...(json.parent ? { 'Herda de': json.parent } : {}), ...(ts ? { 'Resolução': ts.join(' × ') } : {}), ...(json.credit ? { Crédito: json.credit } : {}) } };
 }
 
@@ -788,7 +797,7 @@ async function montar(proj, { conjunto, item, faltando }) {
 
   const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
   let cubos = 0, livres = 0, donoIcones = null;
-  const skins = [];
+  const skins = [], placas = [];
 
   const baldes = (dono) => (dono.userData.baldes ??= new Map());
   const balde = (dono, mat, visivel, nome) => {
@@ -872,6 +881,96 @@ async function montar(proj, { conjunto, item, faltando }) {
     if (proprio) for (const bd of proprio.values()) skins.push({ e, bd, dono, armature });
   };
 
+  /** Figura extrudada a partir dos pixels da textura (texture mesh). */
+  const recorte = (e, dono, origemPai) => {
+    const t = proj.texturas.find((x) => x.chave === e.textura || x.nome === e.nomeTextura || x.nome.replace(/\.\w+$/, '') === e.nomeTextura) ?? padrao, im = t?.tex?.image;
+    if (!im?.width || im.width * im.height > 512 * 512) { proj.avisos.push(`A textura de "${e.nome}" não foi encontrada ou é grande demais para virar malha.`); return; }
+    const bd = balde(dono, materialDe(t, e.cor), e.visivel, e.nome), [uw, uh] = resolucao(t), px = lerPixels(im).data, w = im.width, a = Math.round(im.height / t.quadros), sx = uw / w, sz = uh / a;
+    m4.makeRotationFromEuler(new THREE.Euler(...e.rotacao.map((x) => x * G), 'ZYX')).scale(v.set(...e.escala));
+    m4.setPosition(e.origem[0] - origemPai[0], e.origem[1] - origemPai[1], e.origem[2] - origemPai[2]);
+    nm.getNormalMatrix(m4);
+    const quad = (cantos, n, uvs) => {
+      const i0 = bd.p.length / 3;
+      cantos.forEach((c, k) => {
+        v.set(c[0] + e.pivo[0], c[1] + e.pivo[1], c[2] + e.pivo[2]).applyMatrix4(m4); bd.p.push(v.x, v.y, v.z);
+        v.set(...n).applyMatrix3(nm).normalize(); bd.n.push(v.x, v.y, v.z);
+        bd.uv.push(uvs[k][0], uvs[k][1]);
+      });
+      bd.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+      bd.arestas.push(i0, i0 + 1, i0 + 1, i0 + 2, i0 + 2, i0 + 3, i0 + 3, i0);
+    };
+    const v2 = 1 - 1 / t.quadros, uv = [[1, 1], [1, v2], [0, v2], [0, 1]], base = [[-uw, 0, 0], [-uw, 0, uh], [0, 0, uh], [0, 0, 0]];
+    quad(base, [0, 1, 0], uv);
+    quad(base.map(([x, , z]) => [x, -1, z]).reverse(), [0, -1, 0], [...uv].reverse());
+    const cheio = (x, y) => x >= 0 && y >= 0 && x < w && y < a && px[(y * w + x) * 4 + 3] > 140;
+    for (let y = 0; y < a; y++) for (let x = 0; x < w; x++) {
+      if (!cheio(x, y)) continue;
+      const u = [(x + 0.5) / w, 1 - (y + 0.5) / im.height], us = [u, u, u, u], x0 = -x * sx, x1 = -(x + 1) * sx, z0 = y * sz, z1 = (y + 1) * sz;
+      if (!cheio(x - 1, y)) quad([[x0, 0, z0], [x0, 0, z1], [x0, -1, z1], [x0, -1, z0]], [1, 0, 0], us);
+      if (!cheio(x + 1, y)) quad([[x1, 0, z1], [x1, 0, z0], [x1, -1, z0], [x1, -1, z1]], [-1, 0, 0], us);
+      if (!cheio(x, y - 1)) quad([[x1, 0, z0], [x0, 0, z0], [x0, -1, z0], [x1, -1, z0]], [0, 0, -1], us);
+      if (!cheio(x, y + 1)) quad([[x0, 0, z1], [x1, 0, z1], [x1, -1, z1], [x0, -1, z1]], [0, 0, 1], us);
+    }
+  };
+
+  /** Plano que sempre olha para a câmera. */
+  const placa = (e, dono, origemPai) => {
+    const f = e.face, t = texturaDaFace(f), [rw, rh] = resolucao(t), q = t?.quadros ?? 1, uv = f.uv ?? [0, 0, rw, rh], [w, a] = e.tamanho.map((x) => x / 2), [ox, oy] = e.desloc;
+    let quad = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[0], uv[3]], [uv[2], uv[3]]];
+    for (let r = +f.rotation || 0; r > 0; r -= 90) quad = [quad[2], quad[0], quad[3], quad[1]];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([ox - w, oy + a, 0, ox + w, oy + a, 0, ox - w, oy - a, 0, ox + w, oy - a, 0], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(quad.flatMap(([x, y]) => [x / rw, 1 - y / rh / q]), 2));
+    g.setIndex([0, 2, 1, 2, 3, 1]);
+    g.userData.arestas = [0, 1, 1, 3, 3, 2, 2, 0];
+    const m = new THREE.Mesh(g, materialDe(t, e.cor));
+    m.name = e.nome; m.visible = e.visivel; m.castShadow = m.receiveShadow = true;
+    m.position.set(...e.origem.map((x, i) => x - origemPai[i]));
+    dono.add(m);
+    placas.push({ m, modo: e.modo });
+  };
+
+  /** Tubo ao longo de curvas de Bézier (spline). */
+  const tubo = (e, dono, origemPai) => {
+    if (e.soCaminho) return;
+    const t = texturaDaFace({ texture: e.textura }), bd = balde(dono, materialDe(t, e.cor), e.visivel, e.nome);
+    m4.makeRotationFromEuler(new THREE.Euler(...e.rotacao.map((x) => x * G), 'ZYX'));
+    m4.setPosition(e.origem[0] - origemPai[0], e.origem[1] - origemPai[1], e.origem[2] - origemPai[2]);
+    nm.getNormalMatrix(m4);
+    const V = (k) => new THREE.Vector3().fromArray(e.vertices[k] ?? [0, 0, 0]), aneis = [];
+    let fimAnterior = null, normal = null, anterior = null, total = 0;
+    for (const c of Object.values(e.curvas)) {
+      const h1 = e.handles[c.start_handle], h2 = e.handles[c.end_handle];
+      if (!h1 || !h2) continue;
+      const b = new THREE.CubicBezierCurve3(V(c.start), V(c.start_ctrl), V(c.end_ctrl), V(c.end)), liga = fimAnterior === null || fimAnterior === h1.joint;
+      if (!liga) normal = null;
+      for (let i = 0; i <= e.passos; i++) {
+        const f = i / e.passos, ponto = b.getPoint(f), tg = b.getTangent(f);
+        if (!normal) normal = new THREE.Vector3(0, 1, 0).addScaledVector(tg, -tg.y).lengthSq() > 1e-4 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        normal = normal.clone().addScaledVector(tg, -normal.dot(tg)).normalize();
+        if (anterior && liga) total += anterior.distanceTo(ponto);
+        anterior = ponto;
+        if (i === 0 && liga && aneis.length) continue; // junta com o fim da curva anterior
+        aneis.push({ ponto, tg, n: normal.clone().applyAxisAngle(tg, THREE.MathUtils.lerp(h1.tilt ?? 0, h2.tilt ?? 0, f) * G), r: THREE.MathUtils.lerp(h1.size ?? 1, h2.size ?? 1, f) * e.raio, liga: i > 0 || (liga && aneis.length > 0), d: total, f });
+      }
+      fimAnterior = h2.joint;
+    }
+    if (aneis.length < 2) return;
+    const pt = (a, k) => { const g = (k / e.anel) * Math.PI * 2, bi = new THREE.Vector3().crossVectors(a.tg, a.n), nn = a.n.clone().multiplyScalar(-Math.cos(g)).addScaledVector(bi, Math.sin(g)); return [a.ponto.clone().addScaledVector(nn, a.r), nn]; };
+    const u = (a, i) => (e.uvModo === 'uniform' ? i / (aneis.length - 1) : e.uvModo === 'per_segment' ? a.f : a.d / (total || 1));
+    for (let i = 1; i < aneis.length; i++) {
+      if (!aneis[i].liga) continue;
+      for (let k = 0; k < e.anel; k++) {
+        const c = [[aneis[i - 1], k, i - 1], [aneis[i], k, i], [aneis[i], k + 1, i], [aneis[i - 1], k + 1, i - 1]].map(([a, kk, ii]) => [...pt(a, kk), u(a, ii), kk / e.anel]), i0 = bd.p.length / 3;
+        const nf = c[1][0].clone().sub(c[0][0]).cross(c[2][0].clone().sub(c[0][0])).normalize();
+        for (const [p, n, uu, vv] of c) { v.copy(p).applyMatrix4(m4); bd.p.push(v.x, v.y, v.z); v.copy(e.suave ? n : nf).applyMatrix3(nm).normalize(); bd.n.push(v.x, v.y, v.z); bd.uv.push(uu, vv); }
+        bd.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+        bd.arestas.push(i0, i0 + 1, i0 + 1, i0 + 2);
+      }
+    }
+  };
+
   const icone = (e) => {
     const t = proj.texturas[e.textura];
     const mat = materialDe(t, 0);
@@ -908,6 +1007,9 @@ async function montar(proj, { conjunto, item, faltando }) {
       if (n.tipo === 'cube') cubo(n, dono, origemPai);
       else if (n.tipo === 'mesh') malha(n, dono, origemPai, armature);
       else if (n.tipo === 'icone') icone(n);
+      else if (n.tipo === 'texture_mesh') recorte(n, dono, origemPai);
+      else if (n.tipo === 'billboard') placa(n, dono, origemPai);
+      else if (n.tipo === 'spline') tubo(n, dono, origemPai);
       else if (n.tipo === 'grupo') {
         const o = n.estatico ? new THREE.Group() : new THREE.Bone();
         o.name = n.nome;
@@ -987,6 +1089,8 @@ async function montar(proj, { conjunto, item, faltando }) {
     unidade: 'blocos', info: proj.info, clipes: proj.animacoes.map((a) => new ClipeBB(a, rig)),
     contagem: { ...(cubos ? { Cubos: cubos } : {}), ...(livres ? { 'Malhas livres': livres } : {}) },
     repouso: () => rig.repouso(),
+    display: proj.display,
+    placas,
     texturasDisponiveis: unica && comuns.length > 1 ? comuns.filter((t) => t.tex) : [],
     escolherTextura(t) { const m = materiais.get(padrao); m.map = t.tex; m.needsUpdate = true; },
     aoAtualizar: animadas.length ? (t) => { for (const a of animadas) a.tex.offset.y = -a.seq[Math.floor(t / a.passo) % a.seq.length] / a.quadros; } : null,

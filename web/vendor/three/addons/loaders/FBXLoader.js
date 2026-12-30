@@ -2931,11 +2931,20 @@ class AnimationParser {
 
 				// it seems like stacks will always be associated with a single layer. But just in case there are files
 				// where there are multiple layers per stack, we'll display a warning
-				console.warn( 'THREE.FBXLoader: Encountered an animation stack with multiple layers, this is currently not supported. Ignoring subsequent layers.' );
+				// VI3DW: junta as camadas. Quando duas mexem no mesmo canal do mesmo osso, vale a primeira.
 
 			}
 
-			const layer = layersMap.get( children[ 0 ].ID );
+			const layer = [];
+			for ( const { ID } of children ) for ( const node of layersMap.get( ID ) ?? [] ) {
+
+				if ( ! node ) continue;
+				const attrs = [ 'T', 'R', 'S', 'DeformPercent' ].filter( ( a ) => node[ a ] );
+				const taken = layer.some( ( n ) => ( n.ID !== undefined ? n.ID === node.ID : n.modelName === node.modelName && n.morphName === node.morphName ) && attrs.some( ( a ) => n[ a ] ) );
+				if ( taken ) console.warn( 'THREE.FBXLoader: Two layers animate the same node, using the first one.' );
+				else layer.push( node );
+
+			}
 			const rawStack = rawStacks[ nodeID ];
 
 			rawClips[ nodeID ] = {

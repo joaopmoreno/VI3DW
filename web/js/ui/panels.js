@@ -1,13 +1,13 @@
 // Painéis laterais: arquivos, animações, modelo, ossos, materiais e verificação.
 import * as THREE from 'three';
-import { h, icone, num, medida, tamanho, plural, avisar } from './dom.js';
+import { h, cru, icone, num, medida, tamanho, plural, avisar } from './dom.js';
+import { abaAnimacao, abaExportar, secaoComparar, secaoMarcar, secaoItem, secaoMapas, secaoTexturas } from './abas.js';
 import { FUNDOS } from '../viewer.js';
 import { malhas } from '../shading.js';
-import { IMAGENS } from '../files.js';
 import { paraCanvas, abrirTextura } from './textura.js';
 
 const semAcento = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const secao = (titulo, extra, ...c) => h('section', {}, h('header', {}, h('h2', {}, titulo), extra), ...c);
+export const secao = (titulo, extra, ...c) => h('section', {}, h('header', {}, h('h2', {}, titulo), extra), ...c);
 
 export class Esquerda {
   constructor(el, app) {
@@ -33,7 +33,7 @@ export class Esquerda {
     const achados = modelos.filter((m) => semAcento(m.caminho).includes(this.busca.arq));
     const repetidos = new Map(); modelos.forEach((m) => repetidos.set(m.nome, (repetidos.get(m.nome) ?? 0) + 1));
     this.arquivos.replaceChildren(...achados.slice(0, 500).map((m) => h('div.linha', { 'aria-current': m === atual ? 'true' : null },
-      h('button.nome', { onclick: () => this.app.abrirItem(m), title: m.caminho }, h('b', {}, m.nome.replace(/(\.geo)?\.[^.]+$/i, '')), h('small', {}, repetidos.get(m.nome) > 1 ? `${m.ext}, ${m.caminho.split('/').slice(-2, -1)[0] ?? ''}` : m.ext)),
+      h('button.nome', { onclick: () => this.app.abrirItem(m), title: '' }, m.miniatura && h('img', { src: m.miniatura, alt: '' }), h('b', {}, cru(m.nome.replace(/(\.geo)?\.[^.]+$/i, ''))), h('small', {}, cru(repetidos.get(m.nome) > 1 ? `${m.ext}, ${m.caminho.split('/').slice(-2, -1)[0] ?? ''}` : m.ext))),
       asset && m !== atual && !asset.rig && ['fbx', 'glb', 'gltf', 'dae', 'bvh', 'blend'].includes(m.ext) && h('button.mais', { title: 'Usar só as animações deste arquivo no modelo aberto', 'aria-label': `Usar as animações de ${m.nome} no modelo aberto`, onclick: () => this.app.somarAnimacoes([m]).catch((e) => avisar(e.message, 'erro')) }, '+'),
       h('button.mais', { title: 'Tirar da lista', 'aria-label': `Tirar ${m.nome} da lista`, onclick: () => this.app.fecharModelo(m) }, '×'))),
     achados.length > 500 && h('p.nota', {}, `Mostrando 500 de ${num(achados.length)}. Use a busca para achar os outros.`) || '');
@@ -48,9 +48,9 @@ export class Esquerda {
     this.bAni.hidden = cs.length < 12;
     if (!cs.length) { this.animacoes.replaceChildren(h('p.nota', {}, 'Este modelo não traz animações. Solte um arquivo de animação sobre ele ou use o botão abaixo.')); return; }
     const prefixo = prefixoComum(cs.map((c) => c.nome));
-    const linha = (c, nome, dica) => h('button.linha.animacao', { 'aria-pressed': player.clipe === c, 'data-tocando': player.clipe === c && player.tocando ? '' : null, title: c ? c.nome : dica,
+    const linha = (c, nome, dica) => h('button.linha.animacao', { 'aria-pressed': player.clipe === c, 'data-tocando': player.clipe === c && player.tocando ? '' : null, title: c ? '' : dica,
       onclick: () => { if (c && player.clipe === c) player.alternar(); else player.escolher(c, !!c); } },
-    c ? icone(player.clipe === c && player.tocando ? 'pausar' : 'tocar') : icone('mira'), h('b', {}, nome), h('small', {}, c ? `${num(c.duracao, 2)} s` : ''));
+    c ? icone(player.clipe === c && player.tocando ? 'pausar' : 'tocar') : icone('mira'), h('b', {}, c ? cru(nome) : nome), h('small', {}, c ? cru(`${num(c.duracao, 2)} s`) : ''));
     this.animacoes.replaceChildren(linha(null, 'Pose de repouso', 'Mostra o modelo parado, como foi modelado'),
       ...cs.filter((c) => semAcento(c.nome).includes(this.busca.ani)).map((c) => linha(c, c.nome.slice(prefixo.length) || c.nome)));
   }
@@ -64,10 +64,10 @@ function prefixoComum(nomes) {
   return corte > 0 ? p.slice(0, corte + 1) : '';
 }
 
-const ABAS = [['modelo', 'Modelo'], ['ossos', 'Ossos'], ['materiais', 'Materiais'], ['verificacao', 'Verificação'], ['camera', 'Câmera'], ['cenario', 'Cenário']];
+const ABAS = [['modelo', 'Modelo'], ['ossos', 'Ossos'], ['materiais', 'Materiais'], ['animacao', 'Animação'], ['camera', 'Câmera'], ['cenario', 'Cenário'], ['exportar', 'Exportar'], ['verificacao', 'Verificação']];
 
-const faixa = (t, min, max, passo, v, f) => h('label.controle', {}, h('span', {}, t), h('input', { type: 'range', min, max, step: passo, value: v, oninput: (e) => f(+e.target.value) }));
-const marcar = (t, v, f) => h('label.marcar', {}, h('input', { type: 'checkbox', checked: v, onchange: (e) => f(e.target.checked) }), t);
+export const faixa = (t, min, max, passo, v, f) => h('label.controle', {}, h('span', {}, t), h('input', { type: 'range', min, max, step: passo, value: v, oninput: (e) => f(+e.target.value) }));
+export const marcar = (t, v, f) => h('label.marcar', {}, h('input', { type: 'checkbox', checked: v, onchange: (e) => f(e.target.checked) }), t);
 
 export class Direita {
   constructor(el, app) {
@@ -93,7 +93,10 @@ export class Direita {
 
   quadro() { this.vivo?.(); }
 
-  tabela(obj) { return h('dl', {}, Object.entries(obj).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])); }
+  tabela(obj) { return h('dl', {}, Object.entries(obj).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [h('dt', {}, k), h('dd', {}, typeof v === 'string' ? v : cru(v))])); }
+
+  _animacao(a) { return abaAnimacao(this, this.app, a); }
+  _exportar(a) { return abaExportar(this, this.app, a); }
 
   _modelo(a) {
     const m = this.app.medidas, t = m.tamanho, u = a.unidade;
@@ -106,25 +109,31 @@ export class Direita {
         Triângulos: num(Math.round(m.triangulos)), Vértices: num(m.vertices), ...(m.pontos ? { Pontos: num(m.pontos) } : {}), ...Object.fromEntries(Object.entries(a.contagem).map(([k, v]) => [k, num(v)])),
         Malhas: num(m.malhas), Ossos: num(m.ossos), Materiais: num(m.materiais.size), Texturas: num(m.texturas.size), ...(m.morphs ? { 'Formas (shape keys)': num(morphs.size) } : {}),
         Largura: `${medida(t.x)} ${u}`, Altura: `${medida(t.y)} ${u}`, Profundidade: `${medida(t.z)} ${u}`, Arquivo: tamanho(a.tamanho) })),
-      a.variantes?.length > 1 && secao('Variações no arquivo', null, h('select', { 'aria-label': 'Variação', onchange: (e) => this.app.abrirItem(a.item, { variante: e.target.selectedIndex }) }, a.variantes.map((v, i) => h('option', { selected: i === (a.variante ?? 0) }, v)))),
+      a.variantes?.length > 1 && secao('Variações no arquivo', null, h('select', { 'aria-label': 'Variação', onchange: (e) => this.app.abrirItem(a.item, { variante: e.target.selectedIndex }) }, a.variantes.map((v, i) => h('option', { selected: i === (a.variante ?? 0) }, cru(v))))),
       vars.length > 0 && secao('Variáveis do jogo', null, h('p.nota', {}, 'As animações leem estes valores durante a partida. Mude aqui para simular.'), vars.map((n) => this.variavel(a, n))),
-      morphs.size > 0 && secao('Formas (shape keys)', h('button.discreto', { onclick: () => { for (const l of morphs.values()) for (const [o, i] of l) o.morphTargetInfluences[i] = 0; this.app.viewer.pedir(); this.montar(); } }, 'Zerar'),
-        [...morphs].slice(0, 200).map(([nome, l]) => h('label.controle', {}, h('span', {}, nome), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: l[0][0].morphTargetInfluences[l[0][1]], oninput: (e) => { for (const [o, i] of l) o.morphTargetInfluences[i] = +e.target.value; this.app.viewer.pedir(); } })))),
+      morphs.size > 0 && secao('Formas (shape keys)', h('button.discreto', { onclick: () => { for (const l of morphs.values()) for (const [o, i] of l) this.forma(o, i, 0); this.app.viewer.pedir(); this.montar(); } }, 'Zerar'),
+        [...morphs].slice(0, 200).map(([nome, l]) => h('label.controle', {}, h('span', {}, cru(nome)), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: l[0][0].morphTargetInfluences[l[0][1]], oninput: (e) => { for (const [o, i] of l) this.forma(o, i, +e.target.value); this.app.viewer.pedir(); } })))),
+      secaoItem(this, this.app, a),
+      secaoMarcar(this, this.app, a),
+      secaoComparar(this, this.app, a),
       secao('Malhas', ms.length > 1 && h('button.discreto', { onclick: () => { ms.forEach((o) => { o.visible = true; }); this.app.viewer.pedir(); this.montar(); } }, 'Mostrar todas'),
         h('div.lista.malhas', {}, ms.slice(0, 600).map((o) => h('div.linha', { 'aria-current': this.app.viewer.malhaSel === o ? 'true' : null },
           h('button.olho', { 'aria-label': o.visible ? `Ocultar ${o.name}` : `Mostrar ${o.name}`, 'aria-pressed': o.visible, onclick: (e) => { o.visible = !o.visible; e.currentTarget.replaceChildren(icone(o.visible ? 'olho' : 'oculto')); e.currentTarget.setAttribute('aria-pressed', o.visible); this.app.viewer.pedir(); } }, icone(o.visible ? 'olho' : 'oculto')),
-          h('button.nome', { onclick: () => this.app.selecionarMalha(o, true) }, h('b', {}, o.name || '(sem nome)'), h('small', {}, `${num(Math.round((o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3))} tri`)))))),
+          h('button.nome', { onclick: () => this.app.selecionarMalha(o, true) }, h('b', {}, o.name ? cru(o.name) : '(sem nome)'), h('small', {}, `${num(Math.round((o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3))} tri`)))))),
       secao('Formato', null, this.tabela({ ...a.info, ...(a.luzes ? { 'Luzes no arquivo': `${a.luzes} (desligadas)` } : {}), ...(a.cameras ? { 'Câmeras no arquivo': a.cameras } : {}) })),
     ];
   }
 
+  /** A forma escolhida à mão vira o novo repouso, para a animação não apagá-la. */
+  forma(o, i, v) { o.morphTargetInfluences[i] = v; if (o.userData.formas) o.userData.formas[i] = v; }
+
   variavel(a, nome) {
     const muda = (v) => { a.molang.ajustes.set(nome, v); this.app.player.aplicar(); this.app.viewer.pedir(); };
     const v = a.molang.ajustes.get(nome) ?? 0;
-    if (/\.(is|has|can)_/.test(nome)) return h('label.marcar', {}, h('input', { type: 'checkbox', checked: !!v, onchange: (e) => muda(+e.target.checked) }), nome);
+    if (/\.(is|has|can)_/.test(nome)) return h('label.marcar', {}, h('input', { type: 'checkbox', checked: !!v, onchange: (e) => muda(+e.target.checked) }), cru(nome));
     const campo = h('input', { type: 'number', step: 'any', value: v, oninput: (e) => { faixa.value = e.target.value; muda(+e.target.value || 0); } });
     const faixa = h('input', { type: 'range', min: -90, max: 90, step: 0.5, value: v, 'aria-label': nome, oninput: (e) => { campo.value = e.target.value; muda(+e.target.value); } });
-    return h('label.controle', {}, h('span', {}, nome), faixa, campo);
+    return h('label.controle', {}, h('span', {}, cru(nome)), faixa, campo);
   }
 
   _ossos(a) {
@@ -136,7 +145,7 @@ export class Direita {
       const filhos = e.filhos.get(n), bate = !filtro || semAcento(n.name).includes(filtro);
       if (bate) itens.push(h('div.linha.osso', { 'aria-current': n === sel ? 'true' : null, style: { paddingLeft: `${filtro ? 6 : Math.min(nivel, 14) * 11}px` } },
         filhos.length && !filtro ? h('button.dobra', { 'aria-label': this.fechados.has(n) ? 'Abrir' : 'Fechar', 'aria-expanded': !this.fechados.has(n), onclick: () => { if (!this.fechados.delete(n)) this.fechados.add(n); this.montar(); } }, icone('seta')) : h('i.dobra'),
-        h(`button.nome${e.influencia.has(n) || e.tipo !== 'ossos' ? '' : '.apagado'}`, { onclick: () => this.app.selecionarOsso(n === sel ? null : n), ondblclick: () => this.app.viewer.focarOsso(n) }, h('b', {}, n.name || '(sem nome)'), n.userData.marcador && h('small', {}, n.userData.marcador === 'locator' ? 'localizador' : 'alvo IK'))));
+        h(`button.nome${e.influencia.has(n) || e.tipo !== 'ossos' ? '' : '.apagado'}`, { onclick: () => this.app.selecionarOsso(n === sel ? null : n), ondblclick: () => this.app.viewer.focarOsso(n) }, h('b', {}, n.name ? cru(n.name) : '(sem nome)'), n.userData.marcador && h('small', {}, n.userData.marcador === 'locator' ? 'localizador' : 'alvo IK'))));
       if (!this.fechados.has(n) || filtro) filhos.forEach((f) => andar(f, nivel + 1));
     };
     e.nos.filter((n, i) => !e.pais[i]).forEach((n) => andar(n, 0));
@@ -153,7 +162,7 @@ export class Direita {
       };
       this.vivo();
       const inf = e.influencia.get(sel) ?? 0, clipe = this.app.player.clipe;
-      ficha = h('div.ficha', {}, h('h3', {}, sel.name || '(sem nome)'),
+      ficha = h('div.ficha', {}, h('h3', {}, sel.name ? cru(sel.name) : '(sem nome)'),
         h('table', {}, h('tr', {}, h('th'), ['X', 'Y', 'Z'].map((x) => h(`th.${x.toLowerCase()}`, {}, x))), ['Posição', 'Rotação', 'Escala', 'No mundo'].map((n, i) => h('tr', {}, h('th', {}, n), cel[i]))),
         h('p', {}, inf ? `Move ${plural(inf, 'vértice', 'vértices')}.` : 'Não move nenhum vértice diretamente.', clipe ? ` ${clipe.trilhas.some((t) => t.no === sel) ? 'Tem chaves nesta animação.' : 'Sem chaves nesta animação.'}` : ''),
         h('div.acoes', {}, h('button', { onclick: () => this.app.viewer.focarOsso(sel) }, 'Aproximar'),
@@ -188,6 +197,7 @@ export class Direita {
       secao('Luz', null, h('div.ajustes', {}, faixa('Força', 0, 2.5, 0.05, viewer.luz.forca, (v) => viewer.iluminar({ forca: v })), faixa('Direção', -3.14, 3.14, 0.02, viewer.luz.giro, (v) => viewer.iluminar({ giro: v })),
         marcar('Sombras', viewer.sombra.visible, (v) => { viewer.sombra.visible = viewer.sol.castShadow = v; viewer.pedir(); }))),
       secao('Cena', null, h('div.ajustes', {}, marcar('Grade no chão', viewer.grade.visible, (v) => { viewer.grade.visible = v; viewer.pedir(); }),
+        this.app.asset.unidade === 'blocos' && !viewer.posicao && marcar('Boneco do tamanho do jogador', !!viewer.boneco, (v) => { viewer.mostrarBoneco(v); viewer.assentarCamera(); }),
         marcar('Modelo com Z para cima', viewer.palco.rotation.x !== 0, (v) => { viewer.palco.rotation.x = v ? -Math.PI / 2 : 0; viewer.assentar(); }))),
     ];
   }
@@ -196,13 +206,14 @@ export class Direita {
     const SLOTS = { map: 'Cor', normalMap: 'Relevo', bumpMap: 'Altura', roughnessMap: 'Rugosidade', metalnessMap: 'Metal', emissiveMap: 'Brilho', aoMap: 'Oclusão', alphaMap: 'Transparência', specularMap: 'Especular', lightMap: 'Luz', displacementMap: 'Deslocamento' };
     const troca = a.texturasDisponiveis;
     return [
-      troca.length > 1 && secao('Textura aplicada', null, h('p.nota', {}, 'O projeto traz mais de uma textura para o mesmo modelo.'), h('div.opcoes', {}, troca.map((t) => h('button.alterna', { 'aria-pressed': [...this.app.medidas.materiais].some((m) => m.map === t.tex), onclick: () => { a.escolherTextura(t); this.app.remodo(); this.montar(); } }, t.nome)))),
+      troca.length > 1 && secao('Textura aplicada', null, h('p.nota', {}, 'O projeto traz mais de uma textura para o mesmo modelo.'), h('div.opcoes', {}, troca.map((t) => h('button.alterna', { 'aria-pressed': [...this.app.medidas.materiais].some((m) => m.map === t.tex), onclick: () => { a.escolherTextura(t); this.app.remodo(); this.montar(); } }, cru(t.nome))))),
+      secaoMapas(this, this.app),
+      secaoTexturas(this, this.app, a),
       ...[...this.app.medidas.materiais].map((m) => {
         const vistos = new Set();
         const mapas = Object.entries(SLOTS).filter(([s]) => m[s] && !vistos.has(m[s]) && vistos.add(m[s]));
-        return h('section.material', {}, h('header', {}, h('h2', {}, m.name || '(sem nome)'), h('button.discreto', { onclick: () => this.app.pedirTextura(m) }, m.map ? 'Trocar textura' : 'Escolher textura')),
+        return h('section.material', {}, h('header', {}, h('h2', {}, m.name ? cru(m.name) : '(sem nome)'), h('button.discreto', { onclick: () => this.app.pedirTextura(m) }, m.map ? 'Trocar textura' : 'Escolher textura')),
           m.userData.semTextura && h('p.nota.alerta', {}, 'Nenhuma textura encontrada. Solte a imagem sobre o modelo.'),
-          m.userData.semTextura && this.sugestoes(a, m),
           mapas.length > 0 && h('div.mapas', {}, mapas.map(([s, r]) => {
             const t = m[s], c = paraCanvas(t, 160);
             return h('button.mapa', { title: t.name, onclick: () => abrirTextura(a, m, r, t) }, c ? Object.assign(c, { className: 'pixelada' }) : h('i.sem', {}, t.isCompressedTexture ? 'Comprimida' : 'Sem prévia'), h('b', {}, r), h('small', {}, t.image?.width ? `${t.image.width} × ${t.image.height}` : ''));
@@ -212,14 +223,6 @@ export class Direita {
             Transparência: m.transparent ? `sim, opacidade ${num(m.opacity, 2)}` : m.alphaTest > 0.1 ? 'recorte' : 'não', Faces: m.side === THREE.DoubleSide ? 'dois lados' : m.side === THREE.BackSide ? 'só atrás' : 'só na frente',
             ...(m.userData.brilho ? { Glowmask: m.userData.brilho } : {}) }));
       })];
-  }
-
-  /** Imagens da pasta aberta com nome parecido com o do modelo. */
-  sugestoes(a, m) {
-    const limpo = (s) => semAcento(s).replace(/\.\w+$/, '').replace(/[^a-z0-9]/g, ''), alvo = limpo(a.nome);
-    const nota = (n) => { let i = 0; while (i < n.length && n[i] === alvo[i]) i++; return i; };
-    const l = a.conjunto.lista.filter((x) => IMAGENS.has(x.ext)).map((x) => [x, nota(limpo(x.nome))]).filter(([, k]) => k >= Math.min(4, alvo.length)).sort((x, y) => y[1] - x[1]).slice(0, 6);
-    return l.length > 0 && h('div', {}, h('p.nota', {}, 'Imagens com nome parecido na pasta:'), h('div.opcoes', {}, l.map(([x]) => h('button', { title: x.caminho, onclick: () => this.app.aplicarTextura(m, x) }, x.nome))));
   }
 
   _verificacao() {

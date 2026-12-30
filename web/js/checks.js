@@ -4,6 +4,7 @@ import { malhas } from './shading.js';
 import { original } from './skeleton.js';
 
 const n = (x) => x.toLocaleString('pt-BR');
+const qtd = (x, um, muitos) => `${n(x)} ${x === 1 ? um : muitos}`;
 const lista = (a, max = 8) => a.slice(0, max).join(', ') + (a.length > max ? ` e mais ${n(a.length - max)}` : '');
 
 export function medirModelo(asset, viewer) {
@@ -55,10 +56,10 @@ export function verificar(asset, medidas) {
     }
     if (aqui) malhasSemPeso.push(o.name || 'malha');
   }
-  if (semPeso) por('erro', `${n(semPeso)} vértices sem osso`, `Eles ficam parados enquanto o resto se move. Malhas: ${lista(malhasSemPeso)}.`, { acao: 'pesos' });
-  if (indiceFora) por('erro', `${n(indiceFora)} pesos apontam para ossos inexistentes`, 'O esqueleto e a malha não combinam.');
+  if (semPeso) por('erro', qtd(semPeso, 'vértice sem osso', 'vértices sem osso'), `Eles ficam parados enquanto o resto se move. Malhas: ${lista(malhasSemPeso)}.`, { acao: 'pesos' });
+  if (indiceFora) por('erro', qtd(indiceFora, 'peso aponta para um osso inexistente', 'pesos apontam para ossos inexistentes'), 'O esqueleto e a malha não combinam.');
   if (valorRuim) por('erro', 'Pesos com valor inválido', `${n(valorRuim)} pesos não são números.`);
-  if (somaErrada) por('aviso', `${n(somaErrada)} vértices com pesos que não somam 1`, 'Podem deformar além ou aquém do esperado. Normalize os pesos antes de exportar.', { acao: 'pesos' });
+  if (somaErrada) por('aviso', qtd(somaErrada, 'vértice com pesos que não somam 1', 'vértices com pesos que não somam 1'), 'Podem deformar além ou aquém do esperado. Normalize os pesos antes de exportar.', { acao: 'pesos' });
   if (skin && !semPeso && !indiceFora && !valorRuim && !somaErrada) por('ok', 'Pesos dos ossos corretos', `${n(skin)} vértices ligados ao esqueleto, até ${medidas.maxOssosPorVertice} ossos por vértice.`);
 
   // Ossos
@@ -70,7 +71,7 @@ export function verificar(asset, medidas) {
   if (escala.length) por('aviso', 'Ossos com escala negativa ou desigual em repouso', `${lista(escala.map((o) => o.name))}. Motores de jogo costumam distorcer esses casos.`);
   if (skin) {
     const ociosos = [...nosEsqueleto].filter((b) => !usados.has(b) && !b.children.some((c) => c.isBone));
-    if (ociosos.length) por('info', `${n(ociosos.length)} ossos de ponta sem influência`, `${lista(ociosos.map((o) => o.name))}. Normal em pontas e encaixes de arma; aparecem em lilás no esqueleto.`);
+    if (ociosos.length) por('info', qtd(ociosos.length, 'osso de ponta sem influência', 'ossos de ponta sem influência'), `${lista(ociosos.map((o) => o.name))}. Normal em pontas e encaixes de arma; aparecem em lilás no esqueleto.`);
   }
 
   // Animações
@@ -78,22 +79,22 @@ export function verificar(asset, medidas) {
   if (quebradas.length) por('erro', 'Animações com valores inválidos', lista(quebradas.map((c) => c.nome)));
   const alvosPerdidos = new Map();
   for (const c of asset.clipes) for (const a of c.semAlvo) alvosPerdidos.set(a, (alvosPerdidos.get(a) ?? 0) + 1);
-  if (alvosPerdidos.size) por('aviso', `Animações movem ${n(alvosPerdidos.size)} ossos que não existem no modelo`, lista([...alvosPerdidos.keys()]));
+  if (alvosPerdidos.size) por('aviso', `Animações movem ${qtd(alvosPerdidos.size, 'osso que não existe', 'ossos que não existem')} no modelo`, lista([...alvosPerdidos.keys()]));
   const vazias = asset.clipes.filter((c) => !c.trilhas.length);
   if (vazias.length) por('aviso', 'Animações sem nenhum movimento', lista(vazias.map((c) => c.nome)));
-  const saltos = asset.clipes.filter((c) => c.loopOriginal === 'loop').map((c) => [c, emenda(c)]).filter(([, s]) => s);
-  if (saltos.length) por('aviso', `${n(saltos.length)} animações dão um salto ao repetir`, saltos.slice(0, 5).map(([c, s]) => `${c.nome}: ${s}`).join('; '));
+  const saltos = asset.clipes.filter((c) => c.loopOriginal === 'loop').map((c) => [c, emenda(c, asset)]).filter(([, s]) => s);
+  if (saltos.length) por('aviso', qtd(saltos.length, 'animação dá um salto ao repetir', 'animações dão um salto ao repetir'), saltos.slice(0, 5).map(([c, s]) => `${c.nome}: ${s}`).join('; '));
   if (asset.clipes.length && !quebradas.length && !alvosPerdidos.size) por('ok', 'Animações ligadas ao modelo', `${n(asset.clipes.length)} ${asset.clipes.length === 1 ? 'animação encontra' : 'animações encontram'} todos os ossos que usam.`);
   if (asset.molang?.erros.size) por('erro', 'Expressões Molang com erro', lista([...asset.molang.erros].map(([k, e]) => `“${k.slice(0, 60)}” (${e})`), 4));
 
   // Texturas e geometria
-  if (asset.faltando.size) por('erro', `${n(asset.faltando.size)} arquivos citados não foram encontrados`, `${lista([...asset.faltando])}. Abra a pasta inteira ou solte esses arquivos sobre o modelo.`);
+  if (asset.faltando.size) por('erro', qtd(asset.faltando.size, 'arquivo citado não foi encontrado', 'arquivos citados não foram encontrados'), `${lista([...asset.faltando])}. Abra a pasta inteira ou solte o que falta sobre o modelo.`);
   const semTex = [...medidas.materiais].filter((m) => m.userData.semTextura);
   if (semTex.length && !asset.faltando.size) por('aviso', 'Modelo sem textura aplicada', 'Este formato não diz qual imagem usar. Solte a imagem sobre o modelo ou escolha uma na aba Materiais.');
   const semUV = ms.filter((o) => !o.geometry.attributes.uv && [o.userData.matOriginal ?? o.material].flat().some((m) => m.map));
   if (semUV.length) por('erro', 'Malhas com textura, mas sem UV', lista(semUV.map((o) => o.name)));
   const naoPot = [...medidas.texturas].filter((t) => t.image?.width && !(potencia(t.image.width) && potencia(t.image.height)));
-  if (naoPot.length) por('info', `${n(naoPot.length)} texturas fora de potência de 2`, `${lista(naoPot.map((t) => `${t.name || 'textura'} (${t.image.width}×${t.image.height})`), 4)}. Alguns motores não geram mipmaps nelas.`);
+  if (naoPot.length) por('info', qtd(naoPot.length, 'textura fora de potência de 2', 'texturas fora de potência de 2'), `${lista(naoPot.map((t) => `${t.name || 'textura'} (${t.image.width}×${t.image.height})`), 4)}. Alguns motores não geram mipmaps nelas.`);
   let degenerados = 0, ruins = 0, total = 0;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (const o of ms) {
@@ -108,8 +109,8 @@ export function verificar(asset, medidas) {
       if (!Number.isFinite(area)) ruins++; else if (area === 0) degenerados++;
     }
   }
-  if (ruins) por('erro', `${n(ruins)} triângulos com posição inválida`, 'Há vértices que não são números.');
-  if (degenerados) por('info', `${n(degenerados)} triângulos sem área`, 'Não aparecem na tela, só ocupam espaço.');
+  if (ruins) por('erro', qtd(ruins, 'triângulo com posição inválida', 'triângulos com posição inválida'), 'Há vértices que não são números.');
+  if (degenerados) por('info', qtd(degenerados, 'triângulo sem área', 'triângulos sem área'), 'Não aparecem na tela, só ocupam espaço.');
   for (const t of asset.avisos) por('aviso', 'Aviso do leitor', t);
   const peso = { erro: 0, aviso: 1, info: 2, ok: 3 };
   return itens.sort((x, y) => peso[x.nivel] - peso[y.nivel]);
@@ -118,12 +119,13 @@ export function verificar(asset, medidas) {
 const potencia = (x) => (x & (x - 1)) === 0;
 
 /** Mede a diferença entre o primeiro e o último instante de uma animação marcada como loop. */
-function emenda(clipe) {
-  if (!clipe.itens || clipe.duracao <= 0) return null;
-  const pose = (t) => { clipe.avaliar(t); return clipe.itens.map((i) => i.no.quaternion.clone()); };
+function emenda(clipe, asset) {
+  const nos = [...new Set(clipe.trilhas.filter((t) => t.canal === 'rotation').map((t) => t.no))];
+  if (!nos.length || clipe.duracao <= 0) return null;
+  const pose = (t) => { asset.repouso?.(); clipe.avaliar(t); return nos.map((o) => o.quaternion.clone()); };
   const a = pose(0), b = pose(clipe.duracao);
   let pior = 0, quem = '';
-  a.forEach((q, i) => { const g = THREE.MathUtils.radToDeg(q.angleTo(b[i])); if (g > pior) { pior = g; quem = clipe.itens[i].no.name; } });
-  clipe.rig.repouso();
+  a.forEach((q, i) => { const g = THREE.MathUtils.radToDeg(q.angleTo(b[i])); if (g > pior) { pior = g; quem = nos[i].name; } });
+  asset.repouso?.();
   return pior > 3 ? `${quem} gira ${pior.toFixed(0)}° de uma vez` : null;
 }

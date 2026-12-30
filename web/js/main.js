@@ -3,11 +3,19 @@ import * as THREE from 'three';
 import { BASE, Conjunto, lerSoltos, daLista, carregarTextura, IMAGENS } from './files.js';
 import { abrir, classificar, lerAnimacoesPara, EXTENSOES } from './loaders/index.js';
 import { Player } from './player.js';
-import { Viewer } from './viewer.js';
+import { Viewer, FUNDOS } from './viewer.js';
 import { MODOS, malhas } from './shading.js';
 import { medirModelo, verificar } from './checks.js';
 import { criarMaterial } from './loaders/blockbench.js';
-import { $, h, avisar, confirmar, num, plural } from './ui/dom.js';
+import { $, h, cru, avisar, confirmar, baixar, num, plural } from './ui/dom.js';
+import * as guardar from './guardar.js';
+import { criarComandos, registrarWebMcp } from './ia.js';
+import { abrirSobre } from './ui/sobre.js';
+import { VERSAO } from './versao.js';
+import { tr } from './idioma.js';
+
+const parametros = new URLSearchParams(location.search);
+const embutido = parametros.get('limpo') === '1'; // dentro de outro site: só o modelo
 import { Esquerda, Direita } from './ui/panels.js';
 import { LinhaDoTempo } from './ui/timeline.js';
 
@@ -43,10 +51,12 @@ const app = {
         }
       }
       // Cada modelo guarda os arquivos que vieram com ele; abrir o mesmo arquivo de novo substitui o antigo.
-      for (const m of r.modelos) Object.assign(m, { conjunto: novo, animacoes: r.animacoes, extras: [], texturas: new Map() });
+      const grupo = crypto.randomUUID();
+      for (const m of r.modelos) Object.assign(m, { conjunto: novo, animacoes: r.animacoes, extras: [], texturas: new Map(), notas: [], grupo });
       const chave = (m) => `${m.caminho}|${m.file.size}`, novos = new Set(r.modelos.map(chave));
       this.modelos = [...this.modelos.filter((m) => !novos.has(chave(m))), ...r.modelos];
       await this.abrirItem(r.modelos[0]);
+      if (this.atual?.grupo === grupo) this.lembrar();
     } catch (e) { this.erro(e.message); } finally { this.ocupar(null); }
   },
 
@@ -75,15 +85,19 @@ const app = {
       if (vez !== this.pedido) return;
       viewer.triangulos = this.medidas.triangulos;
       this.problemas = verificar(asset, this.medidas);
+      this.notasDe(item);
+      await viewer.efeitos.preparar(asset, item.conjunto);
+      if (vez !== this.pedido) return;
       document.body.classList.remove('vazio');
       if (!this.medidas.malhas && !this.medidas.pontos && viewer.esqueleto.nos.length) this.ossos(true);
       const clipe = asset.clipes.find((c) => c.nome === nomeClipe) ?? asset.clipes[0];
       if (clipe) player.escolher(clipe, manter && tocava);
       $('#nome').textContent = asset.nome;
       $('#subtitulo').textContent = item.nome;
-      document.title = `${asset.nome}, Visualizador 3D`;
+      document.title = `${asset.nome}, VI3DW`;
       direita.fechados.clear();
       this.atualizarTudo();
+      this.fotografar(item, vez);
     } catch (e) {
       if (vez !== this.pedido || e.cancelado) return;
       console.error(e);
@@ -96,7 +110,8 @@ const app = {
     const i = this.modelos.indexOf(item);
     this.modelos = this.modelos.filter((m) => m !== item);
     if (!this.modelos.some((m) => m.conjunto === item.conjunto) && item !== this.atual) item.conjunto.liberar();
-    if (item !== this.atual) { esquerda.listarArquivos(); return; }
+    if (this.modelos.length && !this.modelos.some((m) => m.grupo === item.grupo)) guardar.apagar(item.grupo);
+    if (item !== this.atual) { esquerda.listarArquivos(); direita.montar(); return; }
     if (this.modelos.length) { await this.abrirItem(this.modelos[Math.min(i, this.modelos.length - 1)]); return; }
     this.pedido++;
     this.asset = this.atual = this.medidas = null;
@@ -105,7 +120,8 @@ const app = {
     player.definirAsset(null);
     item.conjunto.liberar();
     document.body.classList.add('vazio');
-    $('#nome').textContent = document.title = 'Visualizador 3D';
+    guardar.apagar(item.grupo);
+    $('#nome').textContent = document.title = 'VI3DW';
     $('#subtitulo').textContent = '';
     this.atualizarTudo();
   },
@@ -139,7 +155,9 @@ const app = {
     if (!somadas.length && antes) player.escolher(antes, tocava);
     if (!somadas.length) throw new Error(erros[0] ?? 'Nenhuma animação encontrada.');
     this.asset.clipes.push(...somadas);
-    viewer.esqueleto.tipo !== 'ossos' && viewer.esqueleto.definir(this.asset);
+    player.clipesMudaram();
+    if (viewer.esqueleto.tipo !== 'ossos') viewer.esqueleto.definir(this.asset);
+    this.lembrar();
     player.escolher(somadas[0], true);
     this.problemas = verificar(this.asset, this.medidas);
     player.aplicar();
@@ -173,6 +191,8 @@ const app = {
     direita.montar();
     if (silencio) return;
     if (indice >= 0) this.atual.texturas.set(indice, item);
+    this.lembrar();
+    this.fotografar(this.atual, this.pedido);
     avisar(`Textura ${item.nome} aplicada em ${m.name || 'material'}.`);
   },
 
@@ -181,6 +201,7 @@ const app = {
 
   modo(id) {
     viewer.sombreador.aplicar(id, viewer.esqueleto.selecionado);
+    viewer.outro?.sombreador.aplicar(id);
     if (app.opacidade < 1) transparencia(app.opacidade);
     if (id === 'pesos' && !viewer.esqueleto.grupo.visible) this.ossos(true);
     viewer.pedir(); barra(); if (direita.aba === 'ossos') direita.montar();
@@ -199,7 +220,8 @@ const app = {
     e.pintar();
     if (viewer.sombreador.modo === 'pesos') viewer.sombreador.aplicar('pesos', o);
     linha.selecionar(o);
-    if (o) { direita.aba = 'ossos'; direita.rolarOsso = rolar; for (let p = o.parent; p; p = p.parent) direita.fechados.delete(p); }
+    this.atualizarRastro();
+    if (o && !['animacao', 'exportar'].includes(direita.aba)) { direita.aba = 'ossos'; direita.rolarOsso = rolar; for (let p = o.parent; p; p = p.parent) direita.fechados.delete(p); }
     direita.montar();
     viewer.pedir();
   },
@@ -212,11 +234,122 @@ const app = {
 
   atualizarTudo() { esquerda.listarArquivos(); esquerda.listarAnimacoes(); direita.montar(); linha.montar(); barra(); viewer.pedir(5); },
 
-  ocupar(t) { const c = $('#carregando'); c.hidden = !t; if (t) $('p', c).textContent = t; },
+  /** Barra de progresso. Com "cancelar", mostra o botão que interrompe. */
+  ocupar(t, cancelar) {
+    const c = $('#carregando');
+    c.hidden = !t;
+    if (!t) return;
+    $('p', c).replaceChildren(h('span', {}, t));
+    const b = $('button', c);
+    b.hidden = !cancelar;
+    b.onclick = cancelar ?? null;
+  },
   erro(t) {
     const e = $('#erro');
     e.hidden = !t;
     if (t) e.replaceChildren(h('h2', {}, 'Não foi possível abrir'), h('p', {}, t), h('button', { onclick: () => this.erro(null) }, 'Fechar'));
+  },
+
+  // ---------- Lembrar, comparar, copiar ----------
+
+  /** Guarda o grupo de arquivos do modelo atual, com animações, texturas e notas adicionadas. */
+  lembrar() {
+    const m = this.atual;
+    if (!m?.grupo || embutido) return;
+    m.notas = viewer.marcacoes.notas.map((n) => ({ texto: n.texto, no: n.ancora.no.name, local: n.ancora.local.toArray() }));
+    clearTimeout(this.salvando);
+    this.salvando = setTimeout(async () => {
+      const doGrupo = this.modelos.filter((x) => x.grupo === m.grupo), extras = new Map();
+      const guardaExtra = (x) => { const c = `extras/${x.caminho}`; extras.set(c, x.file); return c; };
+      const modelos = doGrupo.map((x) => ({ caminho: x.caminho, notas: x.notas, extras: x.extras.map(guardaExtra), texturas: [...x.texturas].map(([i, f]) => [i, guardaExtra(f)]) }));
+      const arquivos = [...m.conjunto.lista.filter((a) => !a.caminho.startsWith('extras/')).map((a) => ({ caminho: a.caminho, file: a.file })), ...[...extras].map(([caminho, file]) => ({ caminho, file }))];
+      const unicos = [...new Map(arquivos.map((a) => [a.caminho, a])).values()];
+      if (!(await guardar.gravar({ id: m.grupo, quando: Date.now(), arquivos: unicos, modelos })) && !this.avisouTamanho) { this.avisouTamanho = true; avisar('Esta pasta é grande demais para o navegador lembrar. Ela precisará ser aberta de novo na próxima visita.'); }
+    }, 800);
+  },
+
+  async reabrir() {
+    const grupos = await guardar.lerTudo();
+    this.ocupar('Reabrindo os modelos…');
+    for (const g of grupos) {
+      const c = new Conjunto(guardar.comoArquivos(g)), r = await classificar(c.lista.filter((a) => !a.caminho.startsWith('extras/')));
+      await classificar(c.lista.filter((a) => a.caminho.startsWith('extras/')));
+      const ache = (caminho) => c.lista.find((a) => a.caminho === caminho);
+      for (const m of r.modelos) {
+        const d = g.modelos.find((x) => x.caminho === m.caminho);
+        if (!d) continue; // retirado da lista na outra visita
+        Object.assign(m, { conjunto: c, animacoes: r.animacoes, extras: d.extras.map(ache).filter(Boolean), texturas: new Map(d.texturas.map(([i, f]) => [i, ache(f)]).filter(([, f]) => f)), notas: d.notas ?? [], grupo: g.id });
+        this.modelos.push(m);
+      }
+    }
+    if (this.modelos.length) await this.abrirItem(this.modelos.at(-1));
+    this.ocupar(null);
+  },
+
+  notasDe(item) {
+    for (const n of item.notas ?? []) {
+      let no = null;
+      this.asset.raiz.traverse((o) => { if (!no && o.name === n.no) no = o; });
+      if (no) viewer.marcacoes.notas.push({ texto: n.texto, ancora: { no, local: new THREE.Vector3().fromArray(n.local) } });
+    }
+  },
+
+  /** Miniatura para a lista de modelos, tirada da própria cena. */
+  async fotografar(item, vez) {
+    await new Promise((ok) => setTimeout(ok, 350));
+    if (vez !== this.pedido || !this.asset || viewer.exportando) return;
+    viewer.desenhar();
+    const c = document.createElement('canvas'), f = viewer.canvas, l = Math.min(f.width, f.height) * 0.86;
+    c.width = c.height = 56;
+    c.getContext('2d').drawImage(f, (f.width - l) / 2, (f.height - l) / 2, l, l, 0, 0, 56, 56);
+    item.miniatura = c.toDataURL('image/webp', 0.8);
+    esquerda.listarArquivos();
+  },
+
+  async comparar(item) {
+    if (!item) { viewer.comparar(null); viewer.assentarCamera(); direita.montar(); return; }
+    const vez = this.pedido;
+    this.ocupar('Abrindo o segundo modelo…');
+    try {
+      const asset = await abrir(item, { conjunto: item.conjunto, renderer: viewer.renderer, confirmar, progresso: (t) => this.ocupar(t) });
+      await this.animacoesProximas(asset, item);
+      if (vez !== this.pedido) return;
+      viewer.comparar(asset);
+      viewer.outro.item = item;
+      const c = asset.clipes.find((x) => x.nome === player.clipe?.nome) ?? asset.clipes[0];
+      if (c) viewer.outro.escolher(c);
+    } catch (e) { if (!e.cancelado) avisar(e.message, 'erro'); } finally { this.ocupar(null); direita.montar(); viewer.pedir(5); }
+  },
+
+  atualizarRastro() { viewer.rastro.calcular(player, viewer.esqueleto.selecionado); viewer.pedir(); },
+
+  async copiar(texto, aviso) {
+    try { await navigator.clipboard.writeText(texto); avisar(aviso); } catch {
+      const d = h('dialog.pergunta', { onclose: () => d.remove() }, h('form', { method: 'dialog' }, h('h2', {}, 'Copie o texto abaixo'), h('textarea', { readOnly: true, rows: 10, value: texto }), h('div.acoes', {}, h('button', {}, 'Fechar'))));
+      document.body.append(d); d.showModal(); $('textarea', d).select();
+    }
+  },
+
+  async salvarImagem(opcoes = {}) {
+    baixar(await viewer.capturar(opcoes), `${this.asset.nome}${player.clipe ? `_${player.clipe.nome}` : ''}.png`);
+    avisar('Imagem salva na pasta de downloads.');
+  },
+
+  /** Abre modelos hospedados na internet. Endereços do GitHub são convertidos para o arquivo em si. */
+  async abrirEnderecos(urls) {
+    this.ocupar('Baixando o modelo…');
+    try {
+      const lista = await Promise.all(urls.map(async (u) => {
+        const url = new URL(u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\//, 'https://raw.githubusercontent.com/$1/'));
+        if (!/^https?:$/.test(url.protocol)) throw new Error('O endereço precisa começar com https://.');
+        let r;
+        try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { throw new Error(`O site ${url.hostname} não permite abrir o arquivo daqui. Baixe o modelo e abra pelo botão Abrir arquivos.`); }
+        if (!r.ok) throw new Error(`O endereço respondeu com o erro ${r.status}: ${url.href}`);
+        const nome = decodeURIComponent(url.pathname.split('/').pop()) || 'modelo.glb';
+        return { file: new File([await r.blob()], nome), caminho: nome };
+      }));
+      await this.receber(lista);
+    } catch (e) { this.erro(e.message); } finally { this.ocupar(null); }
   },
 };
 const temMeioTom = (t) => {
@@ -231,11 +364,17 @@ const esquerda = new Esquerda($('#esquerda'), app);
 const direita = new Direita($('#direita'), app);
 const linha = new LinhaDoTempo($('#linha'), player, (o) => app.selecionarOsso(o, true));
 linha.aoMexer = () => viewer.pedir();
-window.v3d = app; // útil para inspecionar pelo console
+app.linha = linha;
+window.v3d = app; // uso interno e testes; para automação, use window.VI3DW
+window.VI3DW = criarComandos(app);
+registrarWebMcp(window.VI3DW);
 
-player.addEventListener('mudou', () => { esquerda.listarAnimacoes(); if (direita.aba === 'ossos') direita.montar(); viewer.pedir(); });
+const dependeDoClipe = () => { if (['ossos', 'animacao', 'exportar'].includes(direita.aba)) direita.montar(); };
+player.addEventListener('mudou', () => { esquerda.listarAnimacoes(); dependeDoClipe(); if (viewer.rastro.ativo) app.atualizarRastro(); viewer.pedir(); });
 player.addEventListener('estado', () => { esquerda.listarAnimacoes(); viewer.pedir(); });
 player.addEventListener('tempo', () => viewer.pedir());
+player.addEventListener('ajuste', () => { if (viewer.outro) viewer.outro.player.ajustar({ fixar: player.fixar, espelhar: player.espelhar }); if (viewer.rastro.ativo) app.atualizarRastro(); if (direita.aba === 'animacao' && !linha.canvas.matches(':active')) direita.montar(); viewer.pedir(); });
+viewer.aoMarcar = (tipo) => { direita.aba = 'modelo'; direita.montar(); if (tipo === 'anotar') { app.lembrar(); [...document.querySelectorAll('#direita input[aria-label]')].filter((e) => e.value === '').at(-1)?.focus(); } };
 viewer.aoSelecionarOsso = (o) => app.selecionarOsso(o, true);
 viewer.aoSelecionarMalha = (o) => app.selecionarMalha(o);
 
@@ -245,8 +384,9 @@ function barra() {
   const alterna = (t, liga, f, dica) => h('button.alterna', { 'aria-pressed': !!liga, onclick: f, title: dica }, t);
   $('#barra').replaceChildren(...[
     h('div.grupo', { role: 'radiogroup', 'aria-label': 'Modo de exibição' }, MODOS.map(([id, t, d], i) => h('button', { role: 'radio', 'aria-checked': s.modo === id, title: `${d} (${i + 1})`, onclick: () => app.modo(id) }, t))),
+    h('select.modos-celular', { 'aria-label': 'Modo de exibição', onchange: (ev) => app.modo(MODOS[ev.target.selectedIndex][0]) }, MODOS.map(([id, t]) => h('option', { selected: s.modo === id }, t))),
     alterna('Ossos', e.grupo.visible, () => app.ossos(), 'Mostrar o esqueleto (B)'),
-    alterna('Arame', s.arame, () => { s.definirArame(!s.arame); viewer.pedir(); barra(); }, 'Mostrar as arestas (N)'),
+    alterna('Arame', s.arame, () => { s.definirArame(!s.arame); viewer.outro?.sombreador.definirArame(s.arame); viewer.pedir(); barra(); }, 'Mostrar as arestas (N)'),
   ]);
   if (['camera', 'cenario'].includes(direita.aba)) direita.montar();
 }
@@ -271,7 +411,7 @@ const bolas = EIXOS.flatMap(([n, cor, v]) => [1, -1].map((s) => {
   l.setAttribute('stroke', cor); l.setAttribute('stroke-width', '2'); c.setAttribute('r', s > 0 ? 8 : 5); c.setAttribute('fill', cor); if (s < 0) c.setAttribute('fill-opacity', '.45');
   if (s > 0) { g.append(l); t.textContent = n.toUpperCase(); }
   t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
-  const tt = document.createElementNS(NS, 'title'); const eixo = `${s > 0 ? '+' : '-'}${n}`; tt.textContent = `Ver pelo eixo ${eixo.toUpperCase()}`;
+  const tt = document.createElementNS(NS, 'title'); const eixo = `${s > 0 ? '+' : '-'}${n}`; tt.textContent = tr(`Ver pelo eixo ${eixo.toUpperCase()}`);
   g.append(tt, c, t); g.addEventListener('click', () => viewer.cam.vista(eixo));
   return { g, l, c, t, v: new THREE.Vector3(...v).multiplyScalar(s) };
 }));
@@ -292,7 +432,7 @@ viewer.aoQuadro = (mexeu) => {
   if (t - ultimo > 90) {
     ultimo = t;
     direita.quadro();
-    $('#estado').textContent = player.tocando && viewer.fps ? `${viewer.fps} quadros por segundo` : '';
+    $('#estado').textContent = player.tocando && viewer.fps ? tr(plural(viewer.fps, 'quadro por segundo', 'quadros por segundo')) : '';
   }
 };
 
@@ -317,15 +457,13 @@ $('#i-textura').onchange = async (e) => {
 };
 let dentro = 0;
 const temArquivo = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
-addEventListener('dragenter', (e) => { if (temArquivo(e)) { dentro++; $('#soltar').hidden = false; $('#soltar p').textContent = app.asset ? 'Solte um modelo novo, ou texturas e animações para este' : 'Solte para abrir'; } });
+addEventListener('dragenter', (e) => { if (temArquivo(e)) { dentro++; $('#soltar').hidden = false; $('#soltar p').textContent = tr(app.asset ? 'Solte um modelo novo, ou texturas e animações para este' : 'Solte para abrir'); } });
 addEventListener('dragleave', (e) => { if (temArquivo(e) && --dentro <= 0) { dentro = 0; $('#soltar').hidden = true; } });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => { e.preventDefault(); dentro = 0; $('#soltar').hidden = true; app.receber(await lerSoltos(e.dataTransfer)); });
 
-$('#b-captura').onclick = async () => {
-  const b = await viewer.capturar(false), a = h('a', { href: URL.createObjectURL(b), download: `${app.asset.nome}${player.clipe ? `_${player.clipe.nome}` : ''}.png`.replace(/[^\w.\-]+/g, '_') });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); avisar('Imagem salva na pasta de downloads.');
-};
+$('#b-captura').onclick = () => app.salvarImagem();
+$('#b-sobre').onclick = () => abrirSobre(app);
 
 // ---------- Tela cheia: só o modelo, com a mesma câmera, pose e animação ----------
 const telaCheia = () => document.body.classList.contains('tela-cheia');
@@ -350,8 +488,8 @@ $('#vista').addEventListener('pointermove', () => { if (telaCheia()) mostrarSaid
 // ---------- Atalhos ----------
 const ATALHOS = {
   Câmera: [['Arrastar', 'Girar em volta do modelo'], ['Shift + arrastar ou botão do meio', 'Deslizar para os lados'], ['Botão direito + arrastar', 'Olhar em volta'], ['W A S D, Q E', 'Voar (Shift acelera)'], ['Roda do mouse', 'Aproximar do ponto sob o cursor'], ['Duplo clique', 'Focar naquela parte do modelo'], ['F', 'Enquadrar o modelo, ou o osso selecionado']],
-  Animação: [['Espaço', 'Começar ou pausar'], ['↑ ↓', 'Animação anterior ou seguinte'], [', .', 'Quadro anterior ou seguinte'], ['L', 'Ligar ou desligar o loop']],
-  Exibição: [['1 a 6', 'Textura, sem luz, argila, normais, UV, pesos'], ['B', 'Ossos'], ['N', 'Arame'], ['G', 'Grade'], ['H', 'Esconder os painéis'], ['T', 'Tela cheia, só com o modelo (Esc sai)']],
+  Animação: [['Espaço', 'Começar ou pausar'], ['↑ ↓', 'Animação anterior ou seguinte'], [', .', 'Quadro anterior ou seguinte'], ['L', 'Ligar ou desligar o loop'], ['I', 'Marcar o começo do trecho'], ['O', 'Marcar o fim do trecho']],
+  Exibição: [['1 a 6', 'Textura, sem luz, argila, normais, UV, pesos'], ['B', 'Ossos'], ['N', 'Arame'], ['G', 'Grade'], ['M', 'Medir distância'], ['H', 'Esconder os painéis'], ['T', 'Tela cheia, só com o modelo (Esc sai)']],
 };
 $('#b-ajuda').onclick = () => {
   const d = $('#d-ajuda');
@@ -368,13 +506,69 @@ addEventListener('keydown', (e) => {
   const acoes = {
     Space: () => { if (foco?.tagName === 'BUTTON' || foco?.tagName === 'SUMMARY') foco.blur(); player.alternar(); }, ArrowUp: () => vizinho(-1), ArrowDown: () => vizinho(1), Comma: () => linha.passo(-1), Period: () => linha.passo(1),
     KeyL: () => { player.loop = !player.loop; linha.atualizar(); }, KeyF: () => (viewer.esqueleto.selecionado ? viewer.focarOsso(viewer.esqueleto.selecionado) : viewer.assentarCamera()),
-    KeyB: () => app.ossos(), KeyN: () => { viewer.sombreador.definirArame(!viewer.sombreador.arame); viewer.pedir(); barra(); }, KeyG: () => { viewer.grade.visible = !viewer.grade.visible; viewer.pedir(); barra(); },
+    KeyB: () => app.ossos(), KeyN: () => { viewer.sombreador.definirArame(!viewer.sombreador.arame); viewer.outro?.sombreador.definirArame(viewer.sombreador.arame); viewer.pedir(); barra(); }, KeyG: () => { viewer.grade.visible = !viewer.grade.visible; viewer.pedir(); barra(); },
     KeyT: alternarTela,
-    KeyH: () => document.body.classList.toggle('sem-paineis'), Escape: () => (telaCheia() ? alternarTela() : viewer.esqueleto.selecionado ? app.selecionarOsso(null) : app.selecionarMalha(null)),
+    KeyM: () => { viewer.usarFerramenta(viewer.ferramenta === 'medir' ? null : 'medir'); direita.trocar('modelo'); },
+    KeyI: () => player.clipe && linha.definirTrecho(player.tempo, player.trecho?.[1] ?? player.clipe.duracao), KeyO: () => player.clipe && linha.definirTrecho(player.trecho?.[0] ?? 0, player.tempo),
+    KeyH: () => document.body.classList.toggle('sem-paineis'), Escape: () => (telaCheia() ? alternarTela() : viewer.ferramenta ? (viewer.usarFerramenta(null), direita.montar()) : viewer.esqueleto.selecionado ? app.selecionarOsso(null) : app.selecionarMalha(null)),
   };
   const f = acoes[e.code] ?? (/^(Digit|Numpad)[1-6]$/.test(e.code) ? () => app.modo(MODOS[+e.code.at(-1) - 1][0]) : null);
   if (f && !(foco?.type === 'range' && e.code.startsWith('Arrow'))) { e.preventDefault(); f(); }
 });
 
-viewer.fundo(localStorage.getItem('v3d.fundo') ?? 'estudio');
+// ---------- Laterais redimensionáveis ----------
+const LADOS = { esq: { min: 230, max: 480, padrao: 264 }, dir: { min: 270, max: 560, padrao: 316 } };
+const larguraDe = (l) => parseFloat(getComputedStyle(document.body).getPropertyValue(`--${l}`)) || LADOS[l].padrao;
+function largura(l, v, salvar = true) {
+  const o = l === 'esq' ? 'dir' : 'esq', livre = innerWidth - larguraDe(o) - 320; // sempre sobra espaço para o modelo
+  const x = Math.round(Math.min(Math.max(v, LADOS[l].min), Math.max(LADOS[l].min, Math.min(LADOS[l].max, livre))));
+  document.body.style.setProperty(`--${l}`, `${x}px`);
+  $(`#divisa-${l}`).setAttribute('aria-valuenow', x);
+  if (salvar) try { localStorage.setItem(`v3d.${l}`, x); } catch { /* sem armazenamento */ }
+}
+for (const l of ['esq', 'dir']) {
+  const d = $(`#divisa-${l}`), sinal = l === 'esq' ? 1 : -1;
+  d.setAttribute('aria-valuemin', LADOS[l].min); d.setAttribute('aria-valuemax', LADOS[l].max);
+  let ini = null;
+  d.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, v: larguraDe(l) }; d.setPointerCapture(e.pointerId); document.body.classList.add('puxando'); e.preventDefault(); });
+  d.addEventListener('pointermove', (e) => { if (ini) largura(l, ini.v + (e.clientX - ini.x) * sinal, false); });
+  const fim = () => { if (ini) { ini = null; document.body.classList.remove('puxando'); largura(l, larguraDe(l)); } };
+  d.addEventListener('pointerup', fim); d.addEventListener('pointercancel', fim);
+  d.addEventListener('dblclick', () => largura(l, LADOS[l].padrao));
+  d.addEventListener('keydown', (e) => { const p = { ArrowLeft: -16, ArrowRight: 16 }[e.key]; if (p) { e.preventDefault(); e.stopPropagation(); largura(l, larguraDe(l) + p * sinal); } });
+  let v = null;
+  try { v = +localStorage.getItem(`v3d.${l}`); } catch { /* sem armazenamento */ }
+  largura(l, v || LADOS[l].padrao, false);
+}
+addEventListener('resize', () => { for (const l of ['esq', 'dir']) largura(l, larguraDe(l), false); });
+
+// ---------- Versão nova no ar ----------
+async function conferirVersao() {
+  if (document.hidden || $('#nova-versao')) return;
+  try {
+    const { versao } = await (await fetch(`${BASE}versao.json?${Date.now()}`, { cache: 'no-store' })).json();
+    if (versao === VERSAO) return;
+    $('#avisos').append(h('div.aviso', { id: 'nova-versao' }, h('p', {}, 'Há uma versão nova do site.'), h('div.opcoes', {}, h('button', { onclick: () => location.reload() }, 'Atualizar agora'), h('button', { onclick: (e) => { e.target.closest('.aviso').hidden = true; } }, 'Depois'))));
+  } catch { /* sem conexão */ }
+}
+if (!embutido) { setInterval(conferirVersao, 600000); document.addEventListener('visibilitychange', conferirVersao); }
+
+// ---------- Começo ----------
+app.esquecer = async () => { await guardar.apagarTudo(); $('#reabrir').hidden = true; avisar('Cópia apagada deste navegador.'); };
+let fundoSalvo = 'estudio';
+try { fundoSalvo = localStorage.getItem('v3d.fundo') ?? fundoSalvo; } catch { /* sem armazenamento */ }
+viewer.fundo(FUNDOS[fundoSalvo] ? fundoSalvo : 'estudio');
 barra();
+document.body.classList.toggle('embutido', embutido);
+const enderecos = parametros.getAll('modelo').concat(parametros.getAll('arquivo')).filter(Boolean);
+if (enderecos.length) {
+  await app.abrirEnderecos(enderecos);
+  const c = app.asset?.clipes.find((x) => x.nome === parametros.get('animacao')) ?? (parametros.has('animacao') ? app.asset?.clipes[0] : null);
+  if (c) player.escolher(c, true);
+} else {
+  const grupos = await guardar.lerTudo(), n = grupos.reduce((s, g) => s + g.modelos.length, 0);
+  if (n && !app.asset) {
+    $('#reabrir').hidden = false;
+    $('#reabrir').replaceChildren(h('p', {}, `Da última vez você abriu ${plural(n, 'modelo', 'modelos')}.`), h('div.acoes', {}, h('button', { onclick: () => app.reabrir() }, 'Reabrir'), h('button.discreto', { onclick: () => app.esquecer() }, 'Esquecer')));
+  }
+}

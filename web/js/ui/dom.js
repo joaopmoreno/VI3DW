@@ -1,11 +1,18 @@
+import { tr, local } from '../idioma.js';
+
 export const $ = (s, r = document) => r.querySelector(s);
+
+const TEXTOS = new Set(['title', 'placeholder', 'aria-label', 'label']);
+/** Texto vindo de um arquivo: aparece como está, sem tradução. */
+export const cru = (t) => document.createTextNode(String(t));
 
 /** Cria elementos sem innerHTML: nomes vindos dos arquivos nunca viram HTML. */
 export function h(tag, props = {}, ...filhos) {
   const [t, ...classes] = tag.split('.');
   const e = document.createElement(t || 'div');
   if (classes.length) e.className = classes.join(' ');
-  for (const [k, v] of Object.entries(props ?? {})) {
+  for (const [k, bruto] of Object.entries(props ?? {})) {
+    const v = TEXTOS.has(k) ? tr(bruto) : bruto;
     if (v === undefined || v === null) continue;
     if (k.startsWith('aria-')) { e.setAttribute(k, String(v)); continue; }
     if (v === false) continue;
@@ -14,7 +21,7 @@ export function h(tag, props = {}, ...filhos) {
     else if (k in e && k !== 'list') e[k] = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
-  for (const f of filhos.flat(9)) if (f !== null && f !== undefined && f !== false) e.append(f);
+  for (const f of filhos.flat(9)) if (f !== null && f !== undefined && f !== false) e.append(typeof f === 'string' ? tr(f) : f);
   return e;
 }
 
@@ -33,7 +40,14 @@ export function icone(nome) {
   return s;
 }
 
-export const num = (x, casas = 0) => (Number.isFinite(x) ? x.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—');
+/** Baixa um arquivo gerado na página. */
+export function baixar(blob, nome) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: nome.replace(/[^\p{L}\p{N}._-]+/gu, '_') });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+export const num = (x, casas = 0) => (Number.isFinite(x) ? x.toLocaleString(local, { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—');
 export const medida = (x) => num(x, Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : Math.abs(x) >= 0.1 ? 2 : 4);
 export const tamanho = (b) => (b > 1e6 ? `${num(b / 1048576, 1)} MB` : `${num(b / 1024, 0)} KB`);
 export const plural = (n, um, muitos) => `${num(n)} ${n === 1 ? um : muitos}`;

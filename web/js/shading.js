@@ -30,7 +30,28 @@ function texturaUV() {
   return xadrez;
 }
 
+/** Mapas de material que podem ser vistos isolados: [id, nome, propriedade da textura, canal, valor fixo]. */
+export const MAPAS = [
+  ['cor', 'Cor', 'map', '', 'color'], ['relevo', 'Relevo', 'normalMap', '', null], ['rugosidade', 'Rugosidade', 'roughnessMap', 'g', 'roughness'],
+  ['metal', 'Metal', 'metalnessMap', 'b', 'metalness'], ['brilho', 'Brilho', 'emissiveMap', '', 'emissive'], ['oclusao', 'Oclusão', 'aoMap', 'r', null], ['transparencia', 'Transparência', 'alphaMap', 'g', null],
+];
+/** Só oferece os mapas que algum material realmente tem. */
+export const mapasDe = (materiais) => MAPAS.filter(([, , slot]) => [...materiais].some((m) => m[slot]));
+
+function derivarMapa(id, m) {
+  const [, , slot, canal, fixo] = MAPAS.find((x) => x[0] === id), tex = m[slot] ?? null, dado = id !== 'cor' && id !== 'brilho';
+  const v = fixo ? m[fixo] : null;
+  const cor = tex ? 0xffffff : v?.isColor ? v : typeof v === 'number' ? new THREE.Color().setScalar(v ** 2.2) : 0x1d1926;
+  const n = new THREE.MeshBasicMaterial({ side: m.side, name: m.name, toneMapped: false, map: tex, color: cor });
+  if (tex && dado) {
+    n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec4 px = texture2D( map, vMapUv ); diffuseColor.rgb = pow( ${canal ? `vec3( px.${canal} )` : 'px.rgb'}, vec3( 2.2 ) );`); };
+    n.customProgramCacheKey = () => `mapa-${id}`;
+  }
+  return n;
+}
+
 function derivar(modo, m, asset) {
+  if (modo.startsWith('mapa:')) return derivarMapa(modo.slice(5), m);
   const base = { side: m.side, name: m.name };
   const corte = { map: m.map, alphaTest: m.alphaTest, transparent: m.userData.antes?.t ?? m.transparent, opacity: m.userData.antes?.o ?? m.opacity, vertexColors: m.vertexColors };
   if (modo === 'semluz') return new THREE.MeshBasicMaterial({ ...base, ...corte, color: m.color ?? 0xffffff, toneMapped: false });

@@ -4,6 +4,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CameraLivre } from './camera.js';
 import { Esqueleto } from './skeleton.js';
 import { Sombreador, malhas } from './shading.js';
+import { Player } from './player.js';
+import { Rastro, Fantasmas, Marcas, ancorar, criarBoneco } from './analise.js';
+import { matrizDoItem } from './itens.js';
+import { Efeitos } from './efeitos.js';
+import { medida } from './ui/dom.js';
 
 export const FUNDOS = {
   estudio: ['Estúdio', '#6c6876', '#3b3843'], escuro: ['Escuro', '#26232c', '#17151b'], claro: ['Claro', '#f1eff4', '#c9c5d0'],
@@ -20,17 +25,29 @@ export class Viewer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.cena = new THREE.Scene();
+    // posto (posição de item) > palco (eixo vertical e raiz fixa) > modelo
+    this.posto = new THREE.Group();
     this.palco = new THREE.Group();
-    this.cena.add(this.palco);
+    this.posto.add(this.palco);
+    this.cena.add(this.posto);
     this.cam = new CameraLivre(canvas);
     this.cam.aoMexer = () => this.pedir();
     this.esqueleto = new Esqueleto();
     this.cena.add(this.esqueleto.grupo);
     this.sombreador = new Sombreador();
+    this.rastro = new Rastro();
+    this.fantasmas = new Fantasmas();
+    this.marcacoes = new Marcas();
+    this.cena.add(this.rastro.grupo, this.fantasmas.grupo, this.marcacoes.linhas);
+    this.efeitos = new Efeitos(this);
+    this.player.addEventListener('evento', (e) => this.efeitos.disparar(e.detail));
+    this.outro = null;
+    this.ferramenta = null;
+    this.posicao = null;
     this.relogio = 0;
     this.sujo = 2;
     this.fps = 0;
-    this.aoSelecionarOsso = this.aoSelecionarMalha = this.aoQuadro = () => {};
+    this.aoSelecionarOsso = this.aoSelecionarMalha = this.aoQuadro = this.aoMarcar = () => {};
     this.#luzes();
     this.#chao();
     this.fundo('estudio');
@@ -114,11 +131,19 @@ export class Viewer {
   }
 
   definir(asset) {
+    this.efeitos.parar();
+    this.comparar(null);
+    this.posicaoItem(null, false);
+    this.mostrarBoneco(false);
+    this.marcacoes.limpar();
+    this.rastro.grupo.visible = false;
+    this.fantasmas.limpar();
     this.sombreador.limpar();
     if (this.asset) this.#descartar(this.asset);
     this.asset = asset;
     this.palco.clear();
     this.palco.rotation.set(0, 0, 0);
+    this.palco.position.set(0, 0, 0);
     this.malhaSel = null;
     this.caixaSel?.removeFromParent();
     this.cam.seguir = null;
@@ -133,6 +158,7 @@ export class Viewer {
     });
     this.esqueleto.definir(asset);
     this.sombreador.definir(asset);
+    this.fantasmas.montar(asset);
     this.renderer.compile(this.cena, this.cam.camera);
     this.assentar(true);
     this.pedir(30);
@@ -140,7 +166,7 @@ export class Viewer {
 
   /** Mede o modelo, ajusta chão, luz e câmera. */
   assentar(imediato = false) {
-    const caixa = this.medir();
+    const caixa = this.medirTudo();
     this.caixa = caixa;
     this.centro = caixa.getCenter(new THREE.Vector3());
     this.cam.centro = this.centro;
@@ -157,8 +183,16 @@ export class Viewer {
     this.iluminar();
   }
 
+  /** Caixa de tudo o que está em cena: modelo, comparação e boneco. */
+  medirTudo() {
+    const c = this.medir();
+    if (this.outro) c.union(this.medir(this.outro.palco));
+    if (this.boneco) c.union(new THREE.Box3().setFromObject(this.boneco));
+    return c;
+  }
+
   medir(objeto = this.palco) {
-    this.palco.updateMatrixWorld(true);
+    (objeto === this.palco ? this.posto : objeto).updateWorldMatrix(true, true);
     const caixa = new THREE.Box3(), b = new THREE.Box3();
     objeto.traverse((o) => {
       if (o.userData.auxiliar) return;
@@ -180,6 +214,7 @@ export class Viewer {
   }
 
   redimensionar() {
+    if (this.exportando) return;
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement;
     if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -194,12 +229,14 @@ export class Viewer {
   }
 
   #quadro(agora) {
+    if (this.exportando) { this.antes = agora; return; }
     const dt = Math.min(0.1, Math.max(0, (agora - (this.antes ?? agora)) / 1000));
     this.antes = agora;
     this.relogio += dt;
     const mexeu = this.player.avancar(dt);
     if (this.asset?.aoAtualizar) { this.asset.aoAtualizar(this.relogio); this.pedir(); }
     if (mexeu) this.cena.updateMatrixWorld();
+    if (this.efeitos.avancar(dt, this.cam.camera)) this.pedir();
     const camera = this.cam.atualizar(dt);
     if (!mexeu && !camera && this.sujo <= 0) { this.marcas = null; return; }
     this.sujo--;
@@ -210,11 +247,110 @@ export class Viewer {
   }
 
   desenhar() {
+    if (this.asset) {
+      this.outro?.sincronizar();
+      if (this.fantasmas.ativo) this.fantasmas.atualizar(this.player, this.asset);
+    }
+    this.#virarPlacas();
     this.cena.updateMatrixWorld();
+    this.marcacoes.atualizar();
     this.esqueleto.atualizar(this.cam.camera, (d) => this.cam.porPixel(d ?? this.cam.dist), this.altura, this.largura);
     this.renderer.render(this.cena, this.cam.camera);
     this.g2d.clearRect(0, 0, this.largura, this.altura);
     this.esqueleto.desenharRotulos(this.g2d, this.largura, this.altura);
+    this.efeitos.desenhar(this.g2d, this.cam.camera, this.largura, this.altura);
+    if (this.asset) this.marcacoes.desenhar(this.g2d, this.cam.camera, this.largura, this.altura, this.asset.unidade, medida);
+  }
+
+  /** Billboards do Blockbench encaram a câmera a cada quadro: `lookat` mira nela, `rotate` só copia o giro. */
+  #virarPlacas() {
+    const placas = [...(this.asset?.placas ?? []), ...(this.outro?.asset.placas ?? [])];
+    if (!placas.length) return;
+    const pai = new THREE.Quaternion(), p = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0), cam = this.cam.camera;
+    const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
+    for (const { m, modo } of placas) {
+      m.parent.updateWorldMatrix(true, false);
+      m.parent.getWorldQuaternion(pai).invert();
+      p.copy(m.position).applyMatrix4(m.parent.matrixWorld);
+      const alvo = modo.startsWith('rotate') ? frente : p.subVectors(cam.position, p).normalize();
+      if (modo.endsWith('_y')) m.quaternion.setFromAxisAngle(cima, Math.atan2(alvo.x, alvo.z));
+      else if (alvo === frente) m.quaternion.copy(cam.quaternion);
+      else m.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, p.subVectors(cam.position, alvo), cima));
+      m.quaternion.premultiply(pai);
+    }
+  }
+
+  // ---------- Comparar, boneco e posições de item ----------
+
+  /** Mostra outro modelo ao lado, tocando em sincronia. null retira. */
+  comparar(asset) {
+    if (this.outro) {
+      const { lado, sombreador, asset: velho } = this.outro;
+      sombreador.limpar();
+      lado.removeFromParent();
+      this.#descartar(velho);
+      this.outro = null;
+    }
+    if (!asset) { this.pedir(); return; }
+    const lado = new THREE.Group(), palco = new THREE.Group(), player = new Player(), sombreador = new Sombreador();
+    lado.add(palco); palco.add(asset.raiz);
+    if (asset.zParaCima) palco.rotation.x = -Math.PI / 2;
+    asset.raiz.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh || o.morphTargetInfluences) o.frustumCulled = false; } });
+    this.cena.add(lado);
+    player.definirAsset(asset);
+    const a = this.medir(), b = this.medir(palco), ta = a.getSize(new THREE.Vector3()), tb = b.getSize(new THREE.Vector3());
+    lado.position.set(a.max.x - b.min.x + Math.max(ta.x, tb.x) * 0.25, a.min.y - b.min.y, a.getCenter(new THREE.Vector3()).z - b.getCenter(new THREE.Vector3()).z);
+    sombreador.modo = this.sombreador.modo; sombreador.arame = this.sombreador.arame;
+    sombreador.definir(asset);
+    const principal = this.player;
+    this.outro = {
+      asset, lado, palco, player, sombreador, mesmoRitmo: false,
+      escolher(c) { player.fixar = principal.fixar; player.espelhar = principal.espelhar; player.escolher(c, false); },
+      sincronizar() {
+        const d2 = player.clipe?.duracao ?? 0, d1 = principal.fim - principal.inicio;
+        if (!(d2 > 0) || !principal.clipe) return;
+        const t = principal.tempo - principal.inicio;
+        player.tempo = this.mesmoRitmo && d1 > 0 ? (t / d1) * d2 : (principal.voltas * d1 + t) % d2;
+        player.aplicar();
+      },
+    };
+    this.assentar();
+  }
+
+  mostrarBoneco(liga, junto = true) {
+    this.boneco?.removeFromParent();
+    this.boneco = null;
+    if (liga) {
+      const c = this.medir();
+      this.boneco = criarBoneco();
+      if (junto) this.boneco.position.set(c.min.x - 0.75, c.min.y, (c.min.z + c.max.z) / 2);
+      this.cena.add(this.boneco);
+    }
+    this.pedir();
+  }
+
+  /** Mostra um item do Minecraft como o jogo mostra. null volta ao normal. */
+  posicaoItem(id, enquadrar = true) {
+    if (!id && !this.posicao) return;
+    const c = this.cam;
+    if (this.fovAntes) { c.persp.fov = this.fovAntes; this.fovAntes = null; }
+    this.posicao = id;
+    this.posto.matrix.identity();
+    if (id) this.posto.matrix.copy(matrizDoItem(this.asset.display, id));
+    this.posto.matrix.decompose(this.posto.position, this.posto.quaternion, this.posto.scale);
+    const comBoneco = id === 'thirdperson_righthand' || id === 'head';
+    this.mostrarBoneco(comBoneco, false);
+    if (comBoneco && id !== 'head') this.boneco.userData.braco.rotation.x = THREE.MathUtils.degToRad(18);
+    if (!enquadrar) return;
+    this.assentar(true);
+    if (id === 'gui' || id === 'fixed') { c.vista(id === 'gui' ? '+z' : 'frente'); c.pular(); }
+    if (id === 'firstperson_righthand') {
+      this.fovAntes = c.persp.fov;
+      c.persp.fov = 70;
+      c.alvoQ.set(0, 0, -1); c.distQ = 1; c.tetaQ = 0; c.fiQ = Math.PI / 2;
+      c.pular();
+    }
+    this.pedir(5);
   }
 
   #medirFps(t) {
@@ -248,22 +384,42 @@ export class Viewer {
     c.addEventListener('pointerup', (e) => {
       if (!inicio || inicio.b !== 0 || Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 4 || performance.now() - inicio.t > 400) return;
       const r = c.getBoundingClientRect();
+      if (this.ferramenta) { this.#marcar(e.clientX, e.clientY); return; }
       if (this.esqueleto.grupo.visible) { this.aoSelecionarOsso(this.esqueleto.pegar(e.clientX - r.left, e.clientY - r.top)); return; }
       this.aoSelecionarMalha(this.acertar(e.clientX, e.clientY)?.object ?? null);
     });
     c.addEventListener('pointermove', (e) => {
-      if (!this.esqueleto.grupo.visible || this.cam.modo) return;
+      if (!this.esqueleto.grupo.visible || this.cam.modo || this.ferramenta) return;
       const r = c.getBoundingClientRect(), o = this.esqueleto.pegar(e.clientX - r.left, e.clientY - r.top);
       if (o !== this.esqueleto.sobre) { this.esqueleto.sobre = o; this.esqueleto.pintar(); c.style.cursor = o ? 'pointer' : ''; this.pedir(); }
     });
     c.addEventListener('dblclick', (e) => {
+      if (this.ferramenta) return;
       const a = this.acertar(e.clientX, e.clientY);
       if (!a) { this.assentarCamera(); return; }
       this.cam.focarPonto(a.point, Math.min(this.cam.distQ * 0.45, this.cam.raio * 1.2));
     });
   }
 
-  assentarCamera() { const c = this.medir(); if (!c.isEmpty()) this.cam.enquadrar(c); }
+  usarFerramenta(nome) {
+    this.ferramenta = nome;
+    this.marcacoes.pendente = null;
+    this.canvas.style.cursor = nome ? 'crosshair' : '';
+    this.pedir();
+  }
+
+  #marcar(x, y) {
+    const a = this.acertar(x, y);
+    if (!a) return;
+    const n = ancorar(a), m = this.marcacoes;
+    if (this.ferramenta === 'medir') {
+      if (m.pendente) { m.medidas.push({ a: m.pendente, b: n }); m.pendente = null; } else m.pendente = n;
+    } else m.notas.push({ ancora: n, texto: '' });
+    this.pedir();
+    this.aoMarcar(this.ferramenta);
+  }
+
+  assentarCamera() { const c = this.medirTudo(); if (!c.isEmpty()) this.cam.enquadrar(c); }
 
   focarOsso(o) {
     const p = o.getWorldPosition(new THREE.Vector3());
@@ -283,11 +439,40 @@ export class Viewer {
     this.pedir();
   }
 
-  capturar(transparente) {
-    const { background } = this.cena, grade = this.grade.visible;
-    if (transparente) { this.cena.background = null; this.renderer.setClearColor(0, 0); this.grade.visible = false; }
-    this.desenhar();
-    return new Promise((ok) => this.canvas.toBlob(ok, 'image/png')).finally(() => { this.cena.background = background; this.grade.visible = grade; this.pedir(); });
+  /**
+   * Desenha a cena em outro tamanho, chama fn(canvas) e volta ao normal.
+   * O canvas recebido já junta a cena e as etiquetas.
+   */
+  async emTamanho(largura, altura, { transparente = false, grade = true } = {}, fn) {
+    const { background } = this.cena, antes = { grade: this.grade.visible, sombra: this.sombra.visible, dpr: this.renderer.getPixelRatio(), l: this.largura, a: this.altura };
+    const junto = document.createElement('canvas'); junto.width = largura; junto.height = altura;
+    const g = junto.getContext('2d', { willReadFrequently: true });
+    this.exportando = true;
+    if (transparente) { this.cena.background = null; this.renderer.setClearColor(0, 0); }
+    this.grade.visible = antes.grade && grade && !transparente;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(largura, altura, false);
+    this.cam.redimensionar(largura, altura);
+    try {
+      return await fn(() => {
+        this.desenhar();
+        g.clearRect(0, 0, largura, altura);
+        g.drawImage(this.canvas, 0, 0);
+        g.drawImage(this.rotulos, 0, 0, largura, altura);
+        return junto;
+      });
+    } finally {
+      this.exportando = false;
+      this.cena.background = background;
+      this.grade.visible = antes.grade;
+      this.renderer.setPixelRatio(antes.dpr);
+      this.redimensionar();
+    }
+  }
+
+  capturar({ transparente = false, escala = 1, grade = true } = {}) {
+    const k = this.renderer.getPixelRatio() * escala;
+    return this.emTamanho(Math.round(this.largura * k), Math.round(this.altura * k), { transparente, grade }, (quadro) => new Promise((ok) => quadro().toBlob(ok, 'image/png')));
   }
 }
 

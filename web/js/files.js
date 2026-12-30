@@ -2,8 +2,6 @@
 import * as THREE from 'three';
 import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { DDSLoader } from 'three/addons/loaders/DDSLoader.js';
-import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
-import { TIFFLoader } from 'three/addons/loaders/TIFFLoader.js';
 
 export const IMAGENS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'tga', 'dds', 'exr', 'tif', 'tiff', 'ktx2']);
 export const BRANCO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
@@ -20,6 +18,23 @@ const normalizar = (p) => {
   try { s = decodeURIComponent(s); } catch { /* mantém como está */ }
   return s.replace(/^(\.\.?\/)+/, '').replace(/\/\.\//g, '/').toLowerCase();
 };
+
+// EXR e TIFF são raros em jogos e pesados: o leitor só é baixado quando um arquivo pede.
+const RAROS = { exr: () => import('three/addons/loaders/EXRLoader.js').then((m) => m.EXRLoader), tif: () => import('three/addons/loaders/TIFFLoader.js').then((m) => m.TIFFLoader) };
+RAROS.tiff = RAROS.tif;
+class Tardio extends THREE.Loader {
+  constructor(manager, tipo) { super(manager); this.tipo = tipo; }
+
+  load(url, pronto, andamento, erro) {
+    const tex = new THREE.DataTexture();
+    this.manager.itemStart(url);
+    RAROS[this.tipo]().then((L) => new L(this.manager).loadAsync(url)).then((t) => {
+      Object.assign(tex, { image: t.image, format: t.format, type: t.type, minFilter: t.minFilter, magFilter: t.magFilter, generateMipmaps: t.generateMipmaps, needsUpdate: true });
+      pronto?.(tex);
+    }).catch((e) => { this.manager.itemError(url); erro?.(e); }).finally(() => this.manager.itemEnd(url));
+    return tex;
+  }
+}
 
 export class Conjunto {
   constructor(arquivos = []) {
@@ -99,8 +114,8 @@ export function criarManager(conjunto, principal, faltando) {
   });
   manager.addHandler(/\.tga$/i, new TGALoader(manager));
   manager.addHandler(/\.dds$/i, new DDSLoader(manager));
-  manager.addHandler(/\.exr$/i, new EXRLoader(manager));
-  manager.addHandler(/\.tiff?$/i, new TIFFLoader(manager));
+  manager.addHandler(/\.exr$/i, new Tardio(manager, 'exr'));
+  manager.addHandler(/\.tiff?$/i, new Tardio(manager, 'tif'));
   let ocupado = false;
   const esperando = [];
   manager.onStart = () => { ocupado = true; };
@@ -122,8 +137,7 @@ export async function carregarTextura(conjunto, item, { pixel = false, flipY = t
   let tex;
   if (item.ext === 'tga') tex = await new TGALoader().loadAsync(url);
   else if (item.ext === 'dds') tex = await new DDSLoader().loadAsync(url);
-  else if (item.ext === 'exr') tex = await new EXRLoader().loadAsync(url);
-  else if (item.ext === 'tif' || item.ext === 'tiff') tex = await new TIFFLoader().loadAsync(url);
+  else if (RAROS[item.ext]) tex = await new (await RAROS[item.ext]())().loadAsync(url);
   else tex = await new THREE.TextureLoader().loadAsync(url);
   tex.name = item.nome;
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -1,0 +1,10 @@
+{
+ "arquivo": "three/addons/loaders/FBXLoader.js",
+ "motivo": "Junta as camadas de animação (AnimationLayer) em vez de ler só a primeira.",
+ "trocas": [
+  [
+   "\t\t\t\tconsole.warn( 'THREE.FBXLoader: Encountered an animation stack with multiple layers, this is currently not supported. Ignoring subsequent layers.' );\n\n\t\t\t}\n\n\t\t\tconst layer = layersMap.get( children[ 0 ].ID );",
+   "\t\t\t\t// VI3DW: junta as camadas. Quando duas mexem no mesmo canal do mesmo osso, vale a primeira.\n\n\t\t\t}\n\n\t\t\tconst layer = [];\n\t\t\tfor ( const { ID } of children ) for ( const node of layersMap.get( ID ) ?? [] ) {\n\n\t\t\t\tif ( ! node ) continue;\n\t\t\t\tconst attrs = [ 'T', 'R', 'S', 'DeformPercent' ].filter( ( a ) => node[ a ] );\n\t\t\t\tconst taken = layer.some( ( n ) => ( n.ID !== undefined ? n.ID === node.ID : n.modelName === node.modelName && n.morphName === node.morphName ) && attrs.some( ( a ) => n[ a ] ) );\n\t\t\t\tif ( taken ) console.warn( 'THREE.FBXLoader: Two layers animate the same node, using the first one.' );\n\t\t\t\telse layer.push( node );\n\n\t\t\t}"
+  ]
+ ]
+}
