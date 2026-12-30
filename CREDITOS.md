@@ -14,6 +14,17 @@ O VI3DW está sob a [GPL 3.0](LICENSE). Ele inclui trabalhos de outras pessoas, 
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | Fonte da interface | OFL 1.1 |
 | [RobotExpressive](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive), de Tomás Laulhé, com mudanças de Don McCurdy | Modelo de exemplo | CC0 1.0 |
 
+As partes menores que vêm dentro do three.js (fflate, KTX-Parse, meshoptimizer, UTIF, zstddec, Chevrotain, Draco e Basis Universal) têm os avisos e os textos de licença em [`web/vendor/LICENCAS.txt`](web/vendor/LICENCAS.txt).
+
+## Código-fonte do Blender
+
+O site distribui o Blender compilado para WebAssembly, sem mudanças em relação ao pacote `@knervous/blender-web` 0.0.5. O código-fonte dessa compilação está em:
+
+- Blender: [HeyPuter/blender, revisão `6b031d3`](https://github.com/HeyPuter/blender/tree/6b031d3d41c392883e3c495aa72343e10d15b43d)
+- Pacote e instruções de compilação: [knervous/blender-wasm, revisão `985ba1a`](https://github.com/knervous/blender-wasm/tree/985ba1a76b10257fb85327a7c93ae31e12b36de7)
+
+As bibliotecas que ele inclui estão em [`web/vendor/blender/THIRD-PARTY-LICENSES.md`](web/vendor/blender/THIRD-PARTY-LICENSES.md).
+
 ## Blockbench
 
 O leitor de `.bbmodel` (`web/js/loaders/blockbench.js`) segue as regras do [Blockbench](https://github.com/JannisX11/blockbench), de JannisX11 e colaboradores, também sob a GPL 3.0. São exemplos a ordem dos vértices de uma face, a cinemática inversa, as curvas e a malha feita a partir da textura. Foi escrito para o VI3DW, mas acompanha o código original de perto para que a animação fique igual.

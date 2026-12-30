@@ -22,6 +22,7 @@ export function abrirSobre(app) {
       h('section', {}, h('h2', {}, 'Ajuda e código'), h('div.opcoes', {}, link(`${BASE}${idioma === 'pt' ? 'visualizador-3d-online/' : 'en/3d-model-viewer/'}`, 'Como abrir cada formato'), link(`${REPOSITORIO}/issues/new/choose`, 'Relatar um problema'), link(REPOSITORIO, 'Código no GitHub'), link(`${REPOSITORIO}/blob/main/CHANGELOG.md`, 'Novidades'))),
       h('section', {}, h('h2', {}, 'Licença e créditos'), h('p', {}, 'O VI3DW é software livre, sob a licença GPL 3.0. Parte da leitura de .bbmodel segue o código do Blockbench.'),
         h('ul.creditos', {}, CREDITOS.map(([n, u, l]) => h('li', {}, link(u, cru(n)), h('small', {}, cru(l))))),
+        h('div.opcoes', {}, link(`${REPOSITORIO}/blob/main/CREDITOS.md`, 'Licenças e código-fonte de cada parte')),
         h('p.nota', {}, 'Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench ou GeckoLib.'))));
   d.showModal();
 }

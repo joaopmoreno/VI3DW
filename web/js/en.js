@@ -125,7 +125,7 @@ export const exatos = {
   'Visualizador 3D para inspecionar modelos e animações de jogos direto no navegador.': '3D viewer to inspect game models and animations right in the browser.', Idioma: 'Language', Português: 'Português', English: 'English', Privacidade: 'Privacy',
   'Os arquivos são lidos dentro do seu navegador e não são enviados para lugar nenhum. O site não usa cookies nem rastreamento.': 'Files are read inside your browser and are not sent anywhere. The site uses no cookies or tracking.',
   'Para reabrir na próxima visita, uma cópia dos modelos fica guardada só neste navegador.': 'To reopen them on your next visit, a copy of the models is kept only in this browser.', 'Apagar a cópia guardada': 'Delete the saved copy',
-  'Ajuda e código': 'Help and code', 'Como abrir cada formato': 'How to open each format', 'Relatar um problema': 'Report a problem', 'Código no GitHub': 'Code on GitHub', Novidades: "What's new", 'Licença e créditos': 'License and credits',
+  'Ajuda e código': 'Help and code', 'Como abrir cada formato': 'How to open each format', 'Relatar um problema': 'Report a problem', 'Código no GitHub': 'Code on GitHub', Novidades: "What's new", 'Licença e créditos': 'License and credits', 'Licenças e código-fonte de cada parte': 'Licenses and source code for each part',
   'O VI3DW é software livre, sob a licença GPL 3.0. Parte da leitura de .bbmodel segue o código do Blockbench.': 'VI3DW is free software under the GPL 3.0 license. Part of the .bbmodel reader follows the Blockbench code.',
   'Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench ou GeckoLib.': 'Independent project, not affiliated with Mojang, Microsoft, Blender, Blockbench or GeckoLib.',
 
