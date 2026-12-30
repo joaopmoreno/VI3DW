@@ -115,4 +115,7 @@ def rodar(grupos):
     print("\n%d verificacoes, %d falhas" % (total, len(falhas)))
     for f in falhas:
         print(" -", f)
+    if os.environ.get("GITHUB_ACTIONS"):  # aparece na pagina da execucao, sem precisar abrir o log
+        for f in falhas[:9]:
+            print("::error title=%s::%s" % (motor, f[:900].replace("%", "%25").replace("\r", "").replace("\n", "%0A")))
     return 1 if falhas else 0
