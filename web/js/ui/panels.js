@@ -1,6 +1,6 @@
 // Painéis laterais: arquivos, animações, modelo, ossos, materiais e verificação.
 import * as THREE from 'three';
-import { h, icone, num, medida, tamanho, plural } from './dom.js';
+import { h, icone, num, medida, tamanho, plural, avisar } from './dom.js';
 import { malhas } from '../shading.js';
 import { IMAGENS } from '../files.js';
 import { paraCanvas, abrirTextura } from './textura.js';
@@ -15,25 +15,26 @@ export class Esquerda {
     this.arquivos = h('div.lista.arquivos');
     this.animacoes = h('div.lista.animacoes');
     this.cArq = h('span.conta'); this.cAni = h('span.conta');
-    this.bArq = h('input.busca', { type: 'search', placeholder: 'Buscar arquivo', 'aria-label': 'Buscar arquivo', oninput: (e) => { this.busca.arq = semAcento(e.target.value); this.listarArquivos(); } });
+    this.bArq = h('input.busca', { type: 'search', placeholder: 'Buscar modelo', 'aria-label': 'Buscar modelo', oninput: (e) => { this.busca.arq = semAcento(e.target.value); this.listarArquivos(); } });
     this.bAni = h('input.busca', { type: 'search', placeholder: 'Buscar animação', 'aria-label': 'Buscar animação', oninput: (e) => { this.busca.ani = semAcento(e.target.value); this.listarAnimacoes(); } });
-    this.sArq = secao('Arquivos', this.cArq, this.bArq, this.arquivos);
+    this.sArq = secao('Modelos', this.cArq, this.bArq, this.arquivos);
     this.sAni = secao('Animações', this.cAni, this.bAni, this.animacoes, h('button.discreto', { onclick: () => app.pedirAnimacao() }, 'Adicionar animação de outro arquivo'));
-    this.sArq.classList.add('s-arquivos'); this.sAni.classList.add('s-animacoes');
+    this.sArq.classList.add('s-modelos'); this.sAni.classList.add('s-animacoes');
     el.append(this.sArq, this.sAni);
     this.listarArquivos(); this.listarAnimacoes();
   }
 
   listarArquivos() {
     const { modelos, atual, asset } = this.app;
-    this.sArq.hidden = modelos.length < 2;
+    this.sArq.hidden = !modelos.length;
     this.cArq.textContent = num(modelos.length);
     this.bArq.hidden = modelos.length < 9;
     const achados = modelos.filter((m) => semAcento(m.caminho).includes(this.busca.arq));
     const repetidos = new Map(); modelos.forEach((m) => repetidos.set(m.nome, (repetidos.get(m.nome) ?? 0) + 1));
     this.arquivos.replaceChildren(...achados.slice(0, 500).map((m) => h('div.linha', { 'aria-current': m === atual ? 'true' : null },
-      h('button.nome', { onclick: () => this.app.abrirItem(m), title: m.caminho }, h('b', {}, m.nome.replace(/\.[^.]+$/, '')), h('small', {}, repetidos.get(m.nome) > 1 ? `${m.ext}, ${m.caminho.split('/').slice(-2, -1)[0] ?? ''}` : m.ext)),
-      asset && m !== atual && !asset.rig && ['fbx', 'glb', 'gltf', 'dae', 'bvh', 'blend'].includes(m.ext) && h('button.mais', { title: 'Usar só as animações deste arquivo no modelo aberto', 'aria-label': `Usar as animações de ${m.nome} no modelo aberto`, onclick: () => this.app.somarAnimacoes([m]) }, '+'))),
+      h('button.nome', { onclick: () => this.app.abrirItem(m), title: m.caminho }, h('b', {}, m.nome.replace(/(\.geo)?\.[^.]+$/i, '')), h('small', {}, repetidos.get(m.nome) > 1 ? `${m.ext}, ${m.caminho.split('/').slice(-2, -1)[0] ?? ''}` : m.ext)),
+      asset && m !== atual && !asset.rig && ['fbx', 'glb', 'gltf', 'dae', 'bvh', 'blend'].includes(m.ext) && h('button.mais', { title: 'Usar só as animações deste arquivo no modelo aberto', 'aria-label': `Usar as animações de ${m.nome} no modelo aberto`, onclick: () => this.app.somarAnimacoes([m]).catch((e) => avisar(e.message, 'erro')) }, '+'),
+      h('button.mais', { title: 'Tirar da lista', 'aria-label': `Tirar ${m.nome} da lista`, onclick: () => this.app.fecharModelo(m) }, '×'))),
     achados.length > 500 && h('p.nota', {}, `Mostrando 500 de ${num(achados.length)}. Use a busca para achar os outros.`) || '');
     this.arquivos.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }

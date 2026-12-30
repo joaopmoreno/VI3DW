@@ -57,7 +57,9 @@ export class LinhaDoTempo {
 
   atualizar() {
     const p = this.player, d = p.clipe?.duracao ?? 0;
-    this.bTocar.replaceChildren(icone(p.tocando ? 'pausar' : 'tocar'), p.tocando ? 'Pausar' : 'Começar');
+    this.bTocar.replaceChildren(icone(p.tocando ? 'pausar' : 'tocar'));
+    this.bTocar.title = `${p.tocando ? 'Pausar' : 'Começar'} (espaço)`;
+    this.bTocar.setAttribute('aria-label', p.tocando ? 'Pausar' : 'Começar');
     this.bTocar.disabled = !p.asset?.clipes.length;
     this.bLoop.setAttribute('aria-pressed', p.loop);
     for (const b of this.vel.children) b.setAttribute('aria-checked', +b.dataset.v === p.velocidade);

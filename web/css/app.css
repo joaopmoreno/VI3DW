@@ -42,7 +42,7 @@ h2{font-size:13.5px;font-weight:680;color:var(--osso);overflow:hidden;text-overf
 #esquerda section{padding:12px 8px 8px;display:flex;flex-direction:column;min-height:0}
 #esquerda section>header,#esquerda .discreto,#esquerda .nota{padding-inline:6px}
 #esquerda .discreto{align-self:flex-start;margin-top:6px}
-.s-arquivos{max-height:45%;border-bottom:1px solid var(--fundo)}.s-animacoes{flex:1}
+.s-modelos{max-height:45%;border-bottom:1px solid var(--fundo)}.s-animacoes{flex:1}
 .busca{width:100%;background:var(--fundo);border:1px solid var(--borda);border-radius:6px;padding:5px 9px;margin-bottom:6px}
 .lista{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--borda) transparent}
 .linha{display:flex;align-items:center;gap:7px;width:100%;border-radius:5px;min-height:27px;background:none;text-align:left}
@@ -54,7 +54,7 @@ button.linha{padding:3px 7px}
 .linha[aria-current=true] b,.linha[aria-pressed=true] b{font-weight:650;color:#ffd9d2}
 .linha .nome{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;background:none;padding:4px 7px;text-align:left}
 .animacao .icone{color:var(--mudo);width:14px;height:14px}.animacao[data-tocando] .icone{color:var(--coral)}
-.mais{padding:0 8px;background:none;font-weight:700}
+.mais{padding:0 7px;background:none;font-weight:700;color:var(--mudo)}.mais:hover{color:var(--osso)}
 
 #vista{grid-area:vista;position:relative;min-width:0;min-height:0;overflow:hidden;background:#3b3843}
 #vista>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -134,7 +134,8 @@ th.x{color:#ff7d85}th.y{color:#8fdc70}th.z{color:#7db1ff}
 
 #linha{grid-area:linha;background:var(--painel);border-top:1px solid var(--fundo)}
 .transporte{display:flex;align-items:center;gap:7px;padding:8px 12px 6px;flex-wrap:wrap}
-.tocar{display:flex;align-items:center;gap:6px;min-width:106px;justify-content:center;padding:7px 13px}
+.tocar{display:grid;place-items:center;width:46px;padding:7px 0}
+.tocar .icone{width:18px;height:18px}
 .quadrado{padding:7px;display:grid}
 .transporte .alterna{display:flex;gap:6px;align-items:center}
 .tempo{font-variant-numeric:tabular-nums;min-width:196px;padding-inline:6px}.espaco{flex:1}
@@ -155,7 +156,7 @@ dialog>header strong{font-size:16px;margin-right:auto;overflow-wrap:anywhere}dia
   .velocidade,.legenda{display:none}
 }
 @media (max-width:620px){
-  #subtitulo,#b-ajuda{display:none}#topo{flex-wrap:wrap}.tempo{min-width:0}
+  #subtitulo{display:none}#topo{flex-wrap:wrap}.tempo{min-width:0}
   body:not(.vazio):not(.sem-paineis){grid-template:"topo" auto "vista" 44vh "linha" auto "esq" auto "dir" auto/1fr;overflow:auto;height:auto}
   #esquerda .lista{max-height:220px}
 }

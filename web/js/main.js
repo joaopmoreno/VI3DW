@@ -14,7 +14,7 @@ import { LinhaDoTempo } from './ui/timeline.js';
 const player = new Player();
 const viewer = new Viewer($('#cena'), $('#rotulos'), player);
 const app = {
-  player, viewer, modelos: [], animacoes: [], conjunto: new Conjunto(), atual: null, asset: null, medidas: null, problemas: [], pedido: 0,
+  player, viewer, modelos: [], conjunto: new Conjunto(), atual: null, asset: null, medidas: null, problemas: [], pedido: 0,
 
   /** Entrada única para arquivos soltos ou escolhidos. */
   async receber(lista) {
@@ -27,7 +27,6 @@ const app = {
       if (!r.modelos.length) {
         if (this.asset && (r.animacoes.length || r.imagens.length)) {
           this.conjunto.adicionar(lista);
-          this.animacoes.push(...r.animacoes);
           if (r.animacoes.length) await this.somarAnimacoes(r.animacoes);
           if (r.imagens.length) await this.receberImagens(r.imagens);
           return;
@@ -43,10 +42,10 @@ const app = {
           try { await this.somarAnimacoes(r.modelos, 0.5); return; } catch { /* esqueletos diferentes: abre sozinho */ }
         }
       }
-      this.conjunto.liberar();
-      this.conjunto = novo;
-      this.modelos = r.modelos;
-      this.animacoes = r.animacoes;
+      // Cada modelo guarda os arquivos que vieram com ele; abrir o mesmo arquivo de novo substitui o antigo.
+      for (const m of r.modelos) Object.assign(m, { conjunto: novo, animacoes: r.animacoes, extras: [], texturas: new Map() });
+      const chave = (m) => `${m.caminho}|${m.file.size}`, novos = new Set(r.modelos.map(chave));
+      this.modelos = [...this.modelos.filter((m) => !novos.has(chave(m))), ...r.modelos];
       await this.abrirItem(r.modelos[0]);
     } catch (e) { this.erro(e.message); } finally { this.ocupar(null); }
   },
@@ -57,18 +56,23 @@ const app = {
     this.ocupar(`Abrindo ${item.nome}…`);
     await new Promise((ok) => setTimeout(ok, 16));
     try {
-      const asset = await abrir(item, { conjunto: this.conjunto, renderer: viewer.renderer, variante, progresso: (t) => vez === this.pedido && this.ocupar(t) });
+      const asset = await abrir(item, { conjunto: item.conjunto, renderer: viewer.renderer, variante, progresso: (t) => vez === this.pedido && this.ocupar(t) });
       if (vez !== this.pedido) return;
       asset.variante = variante;
       const nomeClipe = manter ? player.clipe?.nome : null, tocava = player.tocando;
       this.atual = item;
       await this.animacoesProximas(asset, item);
       if (vez !== this.pedido) return;
+      for (const x of item.extras) { try { asset.clipes.push(...(await lerAnimacoesPara(asset, x, { conjunto: x.conjunto ?? item.conjunto, renderer: viewer.renderer })).clipes); } catch { /* arquivo já não serve para este modelo */ } }
+      if (vez !== this.pedido) return;
       this.asset = asset;
+      this.conjunto = item.conjunto;
       est.opacidade = 1;
       viewer.definir(asset);
       player.definirAsset(asset);
       this.medidas = medirModelo(asset, viewer);
+      for (const [i, img] of item.texturas) await this.aplicarTextura([...this.medidas.materiais][i], img, true);
+      if (vez !== this.pedido) return;
       viewer.triangulos = this.medidas.triangulos;
       this.problemas = verificar(asset, this.medidas);
       document.body.classList.remove('vazio');
@@ -87,15 +91,34 @@ const app = {
     } finally { if (vez === this.pedido) this.ocupar(null); esquerda.listarArquivos(); }
   },
 
+  /** Tira um modelo da lista. Se era o que está na tela, abre o vizinho ou volta à tela inicial. */
+  async fecharModelo(item) {
+    const i = this.modelos.indexOf(item);
+    this.modelos = this.modelos.filter((m) => m !== item);
+    if (!this.modelos.some((m) => m.conjunto === item.conjunto) && item !== this.atual) item.conjunto.liberar();
+    if (item !== this.atual) { esquerda.listarArquivos(); return; }
+    if (this.modelos.length) { await this.abrirItem(this.modelos[Math.min(i, this.modelos.length - 1)]); return; }
+    this.pedido++;
+    this.asset = this.atual = this.medidas = null;
+    this.problemas = [];
+    viewer.definir(null);
+    player.definirAsset(null);
+    item.conjunto.liberar();
+    document.body.classList.add('vazio');
+    $('#nome').textContent = document.title = 'Visualizador 3D';
+    $('#subtitulo').textContent = '';
+    this.atualizarTudo();
+  },
+
   /** Bedrock e Epic Fight guardam animações em arquivos separados: junta as que têm o mesmo nome ou os mesmos ossos. */
   async animacoesProximas(asset, item) {
-    if (!this.animacoes.length || (!asset.rig && item.tipo !== 'epicfight')) return;
+    if (!item.animacoes.length || (!asset.rig && item.tipo !== 'epicfight')) return;
     const base = (n) => n.toLowerCase().replace(/(\.(geo|animations?|model))?\.[^.]+$/, '');
     const pasta = (c) => c.split('/').slice(0, -1).join('/');
-    let certas = this.animacoes.filter((a) => base(a.nome) === base(item.nome));
+    let certas = item.animacoes.filter((a) => base(a.nome) === base(item.nome));
     if (certas.length > 1) { const p = certas.filter((a) => pasta(a.caminho) === pasta(item.caminho)); certas = p.length ? p : certas.slice(0, 1); }
     const exatas = certas.length > 0;
-    if (!exatas && this.animacoes.length <= 60) certas = this.animacoes;
+    if (!exatas && item.animacoes.length <= 60) certas = item.animacoes;
     for (const a of certas) {
       try { const r = await lerAnimacoesPara(asset, a); if (exatas || r.batem >= 0.6) asset.clipes.push(...r.clipes); } catch { /* pertence a outro modelo */ }
     }
@@ -107,9 +130,9 @@ const app = {
     player.escolher(null, false);
     for (const i of itens) {
       try {
-        const r = await lerAnimacoesPara(this.asset, i, { conjunto: this.conjunto, renderer: viewer.renderer, progresso: (t) => this.ocupar(t) });
+        const r = await lerAnimacoesPara(this.asset, i, { conjunto: i.conjunto ?? this.conjunto, renderer: viewer.renderer, progresso: (t) => this.ocupar(t) });
         if (r.batem < minimo) throw new Error('Esqueletos diferentes.');
-        somadas.push(...r.clipes); menor = Math.min(menor, r.batem);
+        somadas.push(...r.clipes); this.atual.extras.push(i); menor = Math.min(menor, r.batem);
       } catch (e) { erros.push(e.message); }
     }
     this.ocupar(null);
@@ -133,8 +156,9 @@ const app = {
   },
   materialDaMalha() { const o = viewer.malhaSel; return o && [o.userData.matOriginal ?? o.material].flat()[0]; },
 
-  async aplicarTextura(m, item) {
+  async aplicarTextura(m, item, silencio = false) {
     if (!m) return;
+    const indice = [...this.medidas.materiais].indexOf(m);
     const pixel = this.asset.estilo === 'pixel';
     const t = await carregarTextura(this.conjunto, item, { pixel, flipY: m.map?.flipY ?? this.asset.flipY });
     if (m.map) { t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; t.channel = m.map.channel; t.repeat.copy(m.map.repeat); t.offset.copy(m.map.offset); t.rotation = m.map.rotation; }
@@ -147,6 +171,8 @@ const app = {
     this.problemas = this.problemas.filter((p) => p.titulo !== 'Modelo sem textura aplicada');
     this.remodo();
     direita.montar();
+    if (silencio) return;
+    if (indice >= 0) this.atual.texturas.set(indice, item);
     avisar(`Textura ${item.nome} aplicada em ${m.name || 'material'}.`);
   },
 
@@ -284,7 +310,7 @@ viewer.aoQuadro = (mexeu) => {
   if (t - ultimo > 90) {
     ultimo = t;
     direita.quadro();
-    $('#estado').textContent = player.tocando && viewer.fps ? `${viewer.fps} quadros por segundo${player.voltas ? `, repetição ${num(player.voltas + 1)}` : ''}` : '';
+    $('#estado').textContent = player.tocando && viewer.fps ? `${viewer.fps} quadros por segundo` : '';
   }
 };
 
