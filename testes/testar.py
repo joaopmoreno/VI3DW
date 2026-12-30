@@ -1,7 +1,7 @@
 """Bateria de testes do VI3DW em navegador de verdade.
 
 Uso: python testes/testar.py [grupo ...] [--firefox | --webkit]
-Requer: pip install playwright pillow && playwright install chromium
+Requer: pip install -r testes/requisitos.txt && playwright install chromium
 """
 import io
 import json
@@ -15,7 +15,7 @@ from PIL import Image
 FORMATOS = [
     (["heroi.glb"], 108, 10, 2, 1), (["separado/heroi.gltf", "separado/heroi.bin", "separado/heroi.png"], 108, 10, 2, 1), (["heroi.fbx"], 108, 15, 2, 1), (["heroi_camadas.fbx"], 108, 15, 2, 1),
     (["obj/heroi.obj", "obj/heroi.mtl", "heroi.png"], 108, 0, 0, 1), (["heroi.stl"], 108, 0, 0, 0), (["heroi.ply"], 108, 0, 0, 0), (["heroi.usdc", "textures/heroi.png"], 108, 1, 0, 1), (["heroi.iqm", "heroi.png"], 108, 10, 1, 1),
-    (["heroi.md3", "heroi.png"], 108, 0, 1, 1), (["caixa.off"], 12, 0, 0, 0), (["caixa.dae"], 4, 0, 1, 0), (["caixa.x"], 4, 0, 0, 0), (["cena_three.json"], 12, 0, 0, 0), (["caixa.vox"], 28, 0, 0, 0), (["ave.bbmodel"], 590, 3, 2, 1),
+    (["heroi.md3", "heroi.png"], 108, 0, 1, 1), (["caixa.off"], 12, 0, 0, 0), (["caixa.dae"], 4, 0, 1, 0), (["caixa.lwo"], 4, 0, 0, 0), (["caixa.x"], 4, 0, 0, 0), (["cena_three.json"], 12, 0, 0, 0), (["caixa.vox"], 28, 0, 0, 0), (["ave.bbmodel"], 590, 3, 2, 1),
     (["minecraft/criatura.geo.json", "minecraft/criatura.animation.json", "minecraft/criatura.png"], 72, 6, 3, 1), (["minecraft/models/block/pedra.json", "minecraft/textures/block/pedra.png"], 12, 0, 0, 1),
     (["minecraft/models/block/porta.json", "minecraft/textures/block/pedra.png"], 10, 0, 0, 1), (["minecraft/models/block/cerca.json", "minecraft/textures/block/pedra.png"], 48, 0, 0, 1),
     (["minecraft/models/item/espada.json", "minecraft/textures/item/espada.png"], 132, 0, 0, 1), (["minecraft/armadura_epicfight.json", "minecraft/respirar_epicfight.json"], 2, 2, 1, 0),
@@ -294,6 +294,74 @@ def interface(t, b, base):
     t.ok(not pg.erros, "sem erros", pg.erros)
 
 
+def painel(t, b, base):
+    """Usa os controles como uma pessoa: clicando, puxando e digitando."""
+    pg = pagina(b, base)
+    ev = pg.evaluate
+    ev("abre('heroi.glb')")
+    botao = lambda x: "#direita button:has-text('%s')" % x
+    linha = ev("(() => { const r = document.querySelector('#linha canvas').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
+    tempo = lambda f: (linha[0] + 14 + f * (linha[2] - 28), linha[1] + 12)
+    # Linha do tempo
+    pg.click(".animacao:has-text('andar')"); t.ok(ev("v3d.player.tocando"), "clicar na animacao comeca a tocar")
+    pg.click("#linha .tocar"); t.ok(not ev("v3d.player.tocando"), "botao pausa")
+    pg.mouse.click(*tempo(0.5)); t.perto(ev("v3d.player.tempo / v3d.player.clipe.duracao"), 0.5, "clicar na linha do tempo leva ao instante", 0.02)
+    x, y = tempo(0.5); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(*tempo(0.25), steps=6); pg.mouse.up()
+    t.perto(ev("v3d.player.tempo / v3d.player.clipe.duracao"), 0.25, "arrastar move o instante", 0.02)
+    q = ev("Math.round(v3d.player.tempo * v3d.linha.fps)"); pg.click("#linha [aria-label='Próximo quadro']")
+    t.ok(ev("Math.round(v3d.player.tempo * v3d.linha.fps)") == q + 1, "proximo quadro"); pg.click("#linha [aria-label='Quadro anterior']")
+    t.ok(ev("Math.round(v3d.player.tempo * v3d.linha.fps)") == q, "quadro anterior")
+    pg.keyboard.down("Shift"); pg.mouse.move(*tempo(0.3)); pg.mouse.down(); pg.mouse.move(*tempo(0.7), steps=6); pg.mouse.up(); pg.keyboard.up("Shift")
+    t.perto(ev("v3d.player.trecho.map((x) => x / v3d.player.clipe.duracao)"), [0.3, 0.7], "Shift e arrastar marca o trecho", 0.03)
+    ev("aba('Animação')"); pg.click(botao("Limpar")); t.ok(ev("v3d.player.trecho") is None, "limpar o trecho")
+    pg.mouse.click(*tempo(0.2)); pg.click(botao("Começa aqui")); pg.mouse.click(*tempo(0.6)); pg.click(botao("Termina aqui"))
+    t.perto(ev("v3d.player.trecho.map((x) => x / v3d.player.clipe.duracao)"), [0.2, 0.6], "Comeca aqui e Termina aqui", 0.03); pg.click(botao("Limpar"))
+    pg.click("#linha .velocidade button:has-text('0,5×')"); t.ok(ev("v3d.player.velocidade") == 0.5, "velocidade", ev("v3d.player.velocidade")); pg.click("#linha .velocidade button:text-is('1×')")
+    pg.click("#linha button:has-text('Loop')"); a = ev("v3d.player.loop"); pg.click("#linha button:has-text('Loop')"); t.ok(not a and ev("v3d.player.loop"), "botao de loop")
+    for m in ("Chaves por osso", "Curvas"):
+        pg.click("#linha button:has-text('%s')" % m); a = ev("[v3d.linha.modo, document.querySelector('#linha canvas').getBoundingClientRect().height]"); pg.click("#linha button:has-text('%s')" % m)
+        t.ok(a[0] and a[1] > 90 and not ev("v3d.linha.modo"), "abre e fecha " + m, a)
+    # Aba Animacao
+    pg.click("label:has-text('Manter no lugar')"); t.ok(ev("v3d.player.fixar"), "marcar Manter no lugar"); pg.select_option("label:has-text('Osso que se desloca') select", label="quadril"); t.ok(ev("v3d.player.ossoFixo?.name") == "quadril", "escolher o osso que se desloca"); pg.click("label:has-text('Manter no lugar')")
+    pg.click("label:has-text('Espelhar')"); a = ev("v3d.player.espelhar"); pg.click("label:has-text('Espelhar')"); t.ok(a and not ev("v3d.player.espelhar"), "marcar Espelhar")
+    pg.locator("label:has-text('Transição suave') input").fill("0.4"); t.perto(ev("v3d.player.transicao"), 0.4, "deslizar a transicao"); pg.locator("label:has-text('Transição suave') input").fill("0")
+    pg.click(botao("Adicionar a atual")); pg.click(".animacao:has-text('acenar')"); pg.click(botao("Adicionar a atual")); pg.click(botao("Tocar sequência"))
+    t.ok(ev("[v3d.player.emSequencia, v3d.player.clipe.nome, v3d.player.sequencia.length]") == [True, "andar", 2], "montar e tocar a sequencia"); pg.click("#linha .tocar")
+    pg.click("label:has-text('Quadros-fantasma')"); pg.wait_for_timeout(150); a = ev("v3d.viewer.fantasmas.grupo.children.length"); pg.click("label:has-text('Quadros-fantasma')"); t.ok(a >= 2, "marcar Quadros-fantasma", a)
+    pg.click("label:has-text('Rastro')"); ev("v3d.selecionarOsso(osso('mao_l'))"); pg.wait_for_timeout(200); t.ok(ev("v3d.viewer.rastro.grupo.visible"), "marcar Rastro"); pg.click("label:has-text('Rastro')")
+    # Ossos
+    ev("aba('Ossos')"); pg.fill("input[aria-label='Buscar osso']", "perna"); t.ok(ev("document.querySelectorAll('.osso').length") == 2, "buscar osso", ev("document.querySelectorAll('.osso').length")); pg.click(".osso:has-text('perna_l') .nome")
+    t.ok(ev("v3d.viewer.esqueleto.selecionado?.name") == "perna_l", "selecionar osso na lista"); pg.click(botao("Aproximar")); pg.click(botao("Seguir com a câmera")); t.ok(ev("v3d.viewer.cam.seguir?.name") == "perna_l", "seguir com a camera"); pg.click(botao("Ver pesos")); t.ok(ev("v3d.viewer.sombreador.modo") == "pesos", "ver pesos do osso"); ev("() => { v3d.modo('textura'); v3d.selecionarOsso(null); }")
+    # Camera e cenario
+    ev("aba('Câmera')"); pos = []
+    for v in ("Frente", "Costas", "Esquerda", "Direita", "Cima", "Baixo"):
+        pg.click(botao(v)); pg.wait_for_timeout(60); ev("v3d.viewer.cam.pular()"); pg.wait_for_timeout(60); pos.append(ev("v3d.viewer.cam.camera.position.toArray().map((x) => Math.round(x)).join()"))
+    t.ok(len(set(pos)) == 6, "seis vistas diferentes", pos)
+    pg.click("label:has-text('Sem perspectiva')"); t.ok(ev("!!v3d.viewer.cam.camera.isOrthographicCamera"), "sem perspectiva"); pg.click("label:has-text('Sem perspectiva')"); pg.click(botao("Enquadrar modelo"))
+    ev("aba('Cenário')"); pg.click("label:has-text('Sombras')"); pg.click("label:has-text('Grade no chão')"); a = ev("v3d.viewer.grade.visible"); pg.click("label:has-text('Grade no chão')"); pg.click("label:has-text('Sombras')"); t.ok(not a and ev("v3d.viewer.grade.visible"), "ligar e desligar a grade")
+    t.ok(pg.locator("label:has-text('Boneco')").count() == 0, "boneco so aparece para modelos em blocos")
+    # Modelo: formas, malhas e comparar
+    ev("aba('Modelo')"); pg.locator("label:has-text('cabecao') input").fill("0"); a = ev("(() => { let v; v3d.asset.raiz.traverse((o) => { if (o.morphTargetInfluences) v = o.morphTargetInfluences[0]; }); return v; })()"); t.ok(a == 0, "deslizar a forma", a)
+    ev("abre('ave.bbmodel')"); ev("aba('Cenário')")
+    pg.click("label:has-text('Boneco')"); a = ev("!!v3d.viewer.boneco"); pg.click("label:has-text('Boneco')"); t.ok(a and not ev("!!v3d.viewer.boneco"), "boneco de escala")
+    ev("aba('Modelo')")
+    pg.click(".olho"); t.ok(ev("(() => { let v = 0; v3d.asset.raiz.traverse((o) => { if (o.isMesh && !o.visible) v++; }); return v; })()") == 1, "esconder malha"); pg.click(botao("Mostrar todas")); t.ok(ev("(() => { let v = 0; v3d.asset.raiz.traverse((o) => { if (o.isMesh && !o.visible) v++; }); return v; })()") == 0, "mostrar todas")
+    pg.select_option("select[aria-label='Modelo para comparar']", label="heroi.glb"); pg.wait_for_function("!!v3d.viewer.outro", timeout=10000); pg.select_option("select[aria-label='Animação do segundo modelo']", label="andar")
+    t.ok(ev("v3d.viewer.outro.player.clipe.nome") == "andar", "comparar pela lista"); pg.select_option("select[aria-label='Modelo para comparar']", index=0); pg.wait_for_function("!v3d.viewer.outro", timeout=5000)
+    # Texturas: trocar por outra da pasta e soltar uma imagem sobre o modelo
+    ev("abre('minecraft/criatura.geo.json', 'minecraft/criatura.animation.json', 'minecraft/criatura.png', 'minecraft/criatura_neve.png')"); ev("aba('Materiais')")
+    mapa = "(() => { let v; v3d.asset.raiz.traverse((o) => { if (o.isMesh) v ??= o.material.map?.name; }); return v; })()"
+    t.ok(ev(mapa) == "criatura.png", "textura com o nome do modelo entra sozinha", ev(mapa)); pg.click("section:has(h2:text-is('Texturas da pasta')) button:has-text('criatura_neve.png')"); pg.wait_for_timeout(300); t.ok(ev(mapa) == "criatura_neve.png", "trocar a textura com um clique", ev(mapa))
+    ev("abre('heroi.png')"); pg.wait_for_timeout(200); t.ok(ev(mapa) == "heroi.png", "soltar uma imagem aplica no modelo", ev(mapa))
+    pg.click(".mapa"); pg.wait_for_timeout(150); t.ok(ev("[...document.querySelectorAll('dialog')].some((d) => d.open)"), "abre a textura ampliada"); ev("[...document.querySelectorAll('dialog')].forEach((d) => d.open && d.close())")
+    # Variaveis do jogo
+    ev("aba('Modelo')"); pg.locator("label:has-text('target_x_rotation') input[type=range]").fill("30"); t.ok(ev("v3d.asset.molang.ajustes.get('query.target_x_rotation')") == 30, "variavel do jogo pelo painel")
+    # Apagar a copia guardada
+    pg.wait_for_timeout(1500); pg.click("#b-sobre"); pg.click("#d-sobre button:has-text('Apagar a cópia guardada')"); pg.wait_for_timeout(400); pg.reload(); pg.wait_for_function("!!window.VI3DW"); pg.wait_for_timeout(500)
+    t.ok(ev("document.querySelector('#reabrir').hidden"), "apagar a copia guardada")
+    t.ok(not pg.erros, "sem erros", pg.erros)
+
+
 def celular(t, b, base):
     pg = pagina(b, base, tela=(390, 800), has_touch=True, device_scale_factor=2)
     ev = pg.evaluate
@@ -373,6 +441,6 @@ def ingles(t, b, base):
     t.ok("Solte um modelo aqui" in pg.inner_text("#inicio"), "troca para portugues e lembra")
 
 
-GRUPOS = {f.__name__: f for f in (formatos, blender, animacao, analise, exportar, interface, celular, ligacoes, ingles)}
+GRUPOS = {f.__name__: f for f in (formatos, blender, animacao, analise, exportar, interface, painel, celular, ligacoes, ingles)}
 if __name__ == "__main__":
     sys.exit(rodar(GRUPOS))

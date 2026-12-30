@@ -1,0 +1,24 @@
+name: Criar página da versão
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir o número da versão
+        run: |
+          test "v$(jq -r .versao web/versao.json)" = "$TAG"
+          grep -q "'${TAG#v}'" web/js/versao.js
+      - name: Publicar com o trecho do CHANGELOG
+        run: |
+          awk -v v="## ${TAG#v} " 'index($0, v) == 1 { dentro = 1; next } /^## / { dentro = 0 } dentro' CHANGELOG.md > notas.md
+          test -s notas.md
+          printf '\nAbrir o site: https://joaopmoreno.github.io/VI3DW/\n' >> notas.md
+          gh release create "$TAG" --title "VI3DW ${TAG#v}" --notes-file notas.md docs/imagens/robo.gif

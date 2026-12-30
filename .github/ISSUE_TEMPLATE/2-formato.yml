@@ -1,0 +1,35 @@
+name: Um modelo não abre ou aparece errado
+description: Textura trocada, osso torto, animação diferente do programa original. (Model looks wrong, English is fine.)
+labels: [formato]
+body:
+  - type: input
+    id: formato
+    attributes:
+      label: Formato do arquivo
+      placeholder: .bbmodel
+    validations:
+      required: true
+  - type: input
+    id: programa
+    attributes:
+      label: Programa que gerou o arquivo, com a versão
+      placeholder: Blockbench 5.0
+  - type: textarea
+    id: diferenca
+    attributes:
+      label: O que está diferente?
+      description: Se puder, mostre uma imagem do programa original e outra do VI3DW, na mesma pose.
+    validations:
+      required: true
+  - type: textarea
+    id: arquivo
+    attributes:
+      label: Arquivo
+      description: Arraste um .zip com o modelo e as texturas. Se não puder compartilhar, cole o texto do botão "Copiar relatório", na aba Exportar.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do VI3DW
+      description: Aparece na janela Sobre.
+    validations:
+      required: true

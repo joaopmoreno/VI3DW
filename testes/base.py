@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import threading
+import traceback
 
 from playwright.sync_api import sync_playwright
 
@@ -70,7 +71,8 @@ class Teste:
 @contextlib.contextmanager
 def navegador(tipo="chromium"):
     with sync_playwright() as p:
-        b = getattr(p, tipo).launch()
+        # Servidores sem placa de video desenham com o SwiftShader, que o Chromium so usa quando autorizado.
+        b = getattr(p, tipo).launch(args=["--enable-unsafe-swiftshader"] if tipo == "chromium" else [])
         try:
             yield b
         finally:
@@ -80,6 +82,7 @@ def navegador(tipo="chromium"):
 def pagina(b, base, consulta="", idioma="pt-BR", tela=(1366, 820), contexto=None, antes=None, **opcoes):
     c = contexto or b.new_context(locale=idioma, viewport={"width": tela[0], "height": tela[1]}, accept_downloads=True, **opcoes)
     pg = c.new_page()
+    pg.set_default_timeout(12000)
     pg.erros = []
     pg.on("pageerror", lambda e: pg.erros.append("pagina: " + str(e)[:300]))
     pg.on("console", lambda m: m.type == "error" and pg.erros.append("console: " + m.text[:200]))
@@ -104,8 +107,9 @@ def rodar(grupos):
             with navegador(motor) as b:
                 grupos[nome](t, b, base)
         except Exception as e:
-            t.falhas.append("%s parou: %s" % (nome, str(e)[:700]))
-            print("  PAROU", str(e)[:700])
+            onde = [q for q in traceback.extract_tb(e.__traceback__) if q.filename.endswith("testar.py")]
+            t.falhas.append("parou na linha %s (%s): %s" % (onde[-1].lineno if onde else "?", onde[-1].line[:160] if onde else "", str(e)[:500]))
+            print("  PAROU", t.falhas[-1])
         total += t.feitos
         falhas += ["[%s] %s" % (nome, f) for f in t.falhas]
     print("\n%d verificacoes, %d falhas" % (total, len(falhas)))

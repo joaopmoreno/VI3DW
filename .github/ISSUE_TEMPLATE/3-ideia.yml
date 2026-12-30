@@ -1,0 +1,16 @@
+name: Sugerir uma ideia
+description: Um recurso novo ou uma forma melhor de fazer algo que já existe. (Feature request, English is fine.)
+labels: [ideia]
+body:
+  - type: textarea
+    id: situacao
+    attributes:
+      label: Em que situação isso ajudaria?
+      description: Conte o que você estava tentando fazer.
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina que funcionaria?
+      description: Se outro programa já faz algo parecido, diga qual.

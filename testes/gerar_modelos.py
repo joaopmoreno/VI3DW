@@ -276,6 +276,16 @@ vox = b"XYZI" + struct.pack("<3i", 4 + 4 * 3, 0, 3) + bytes([0, 0, 0, 5, 1, 0, 0
 vox = b"SIZE" + struct.pack("<5i", 12, 0, 2, 2, 2) + vox
 open(C("caixa.vox"), "wb").write(b"VOX " + struct.pack("<i", 150) + b"MAIN" + struct.pack("<2i", 0, len(vox)) + vox)
 
+# LWO2 minimo: um tetraedro com uma superficie laranja
+par = lambda b: b + b"\0" * (len(b) % 2)
+texto0 = lambda x: par(x.encode() + b"\0")
+bloco = lambda n, b: n + struct.pack(">I", len(b)) + par(b)
+tetra = [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]
+sup_l = texto0("laranja") + texto0("") + b"COLR" + struct.pack(">H3fH", 14, 1.0, 0.5, 0.1, 0)
+corpo_l = b"LWO2" + bloco(b"TAGS", texto0("laranja")) + bloco(b"LAYR", struct.pack(">HH3f", 0, 0, 0, 0, 0) + texto0("camada")) + bloco(b"PNTS", b"".join(struct.pack(">3f", *v) for v in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)))) + \
+    bloco(b"POLS", b"FACE" + b"".join(struct.pack(">4H", 3, *f) for f in tetra)) + bloco(b"PTAG", b"SURF" + b"".join(struct.pack(">2H", i, 0) for i in range(4))) + bloco(b"SURF", sup_l)
+open(C("caixa.lwo"), "wb").write(b"FORM" + struct.pack(">I", len(corpo_l)) + corpo_l)
+
 png(C("minecraft", "criatura.png"), 64, 64, lambda x, y: ((x * 4) % 256, 120 + (y * 2) % 100, 90, 255) if y < 48 else (0, 0, 0, 0))
 png(C("minecraft", "criatura_neve.png"), 64, 64, lambda x, y: (200 + x % 40, 220, 240, 255) if y < 48 else (0, 0, 0, 0))
 cubo = lambda o, t, uv, **k: {"origin": o, "size": t, "uv": uv, **k}

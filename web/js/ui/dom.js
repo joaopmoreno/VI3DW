@@ -49,7 +49,7 @@ export function baixar(blob, nome) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-export const num = (x, casas = 0) => (Number.isFinite(x) ? x.toLocaleString(local, { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—');
+export const num = (x, casas = 0) => (Number.isFinite(x) ? (Math.abs(x) < 0.5 / 10 ** casas ? 0 : x).toLocaleString(local, { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—');
 export const medida = (x) => num(x, Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : Math.abs(x) >= 0.1 ? 2 : 4);
 export const tamanho = (b) => (b > 1e6 ? `${num(b / 1048576, 1)} MB` : `${num(b / 1024, 0)} KB`);
 export const plural = (n, um, muitos) => `${num(n)} ${n === 1 ? um : muitos}`;

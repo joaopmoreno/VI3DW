@@ -1,0 +1,31 @@
+name: Algo deu errado
+description: O site travou, mostrou um erro ou se comportou de um jeito estranho. (Bug report, English is fine.)
+labels: [bug]
+body:
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu?
+      description: O que você fez, o que esperava e o que apareceu. Cole a mensagem de erro, se houver.
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do VI3DW
+      description: Aparece na janela Sobre, no botão "i" do topo.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador e aparelho
+      placeholder: Chrome 150 no Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Imagens ou arquivo
+      description: Arraste aqui. Compacte o modelo em .zip e só envie arquivos que você pode compartilhar.

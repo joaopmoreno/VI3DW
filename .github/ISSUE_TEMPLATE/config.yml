@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Falha de segurança / Security issue
+    url: https://github.com/joaopmoreno/VI3DW/security/advisories/new
+    about: Conte em particular, sem abrir uma Issue pública.
