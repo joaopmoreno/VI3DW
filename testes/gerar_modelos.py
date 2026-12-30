@@ -111,7 +111,15 @@ acao("acenar", [(1, {}), (10, {"braco_r": ((0, 0, -60), None)}), (20, {"braco_r"
 rig.animation_data.action = andar
 cena.frame_start, cena.frame_end = 1, 31
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=C("heroi.blend"), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=C("heroi.blend"), compress=False)
+import re  # noqa: E402
+
+import zstandard  # noqa: E402
+
+with open(C("heroi.blend"), "rb") as f:  # tira as pastas de quem salvou, com texto do mesmo tamanho, e compacta
+    limpo = re.sub(rb"[A-Za-z]:[\\/][ -~]{3,}|/(?:home|Users)/[ -~]+", lambda m: b"_" * len(m[0]), f.read())
+with open(C("heroi.blend"), "wb") as f:
+    f.write(zstandard.ZstdCompressor(level=19).compress(limpo))
 try:
     os.remove(C("heroi.blend1"))
 except OSError:

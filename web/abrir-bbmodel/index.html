@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- Pagina gerada por ferramentas/paginas/gerar.py. Mude textos.py e gere de novo. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrir .bbmodel online, com animações | VI3DW</title>
+<meta name="description" content="Veja um arquivo .bbmodel no navegador, sem abrir o Blockbench. As animações tocam com Molang, curvas e cinemática inversa. Grátis e sem enviar o arquivo.">
+<link rel="canonical" href="https://joaopmoreno.github.io/VI3DW/abrir-bbmodel/">
+<link rel="alternate" hreflang="pt-BR" href="https://joaopmoreno.github.io/VI3DW/abrir-bbmodel/">
+<link rel="alternate" hreflang="en" href="https://joaopmoreno.github.io/VI3DW/en/bbmodel-viewer/">
+<link rel="alternate" hreflang="x-default" href="https://joaopmoreno.github.io/VI3DW/en/bbmodel-viewer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VI3DW">
+<meta property="og:title" content="Abrir .bbmodel online"><meta property="og:description" content="Veja um arquivo .bbmodel no navegador, sem abrir o Blockbench. As animações tocam com Molang, curvas e cinemática inversa. Grátis e sem enviar o arquivo.">
+<meta property="og:url" content="https://joaopmoreno.github.io/VI3DW/abrir-bbmodel/"><meta property="og:image" content="https://joaopmoreno.github.io/VI3DW/imagens/previa.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2a2733">
+<link rel="icon" href="../imagens/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+<header>
+<a class="marca" href="../?idioma=pt"><img src="../imagens/icone.svg" alt="" width="26" height="26">VI3DW</a>
+<a href="../en/bbmodel-viewer/" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<div class="abertura">
+<h1>Abrir .bbmodel online</h1>
+<p>O .bbmodel é o arquivo de projeto do Blockbench. O VI3DW abre esse arquivo direto no navegador e toca as animações, com as texturas que já vêm dentro dele.</p>
+<div class="acoes"><a class="principal" href="../?idioma=pt">Abrir o visualizador</a><a href="../?idioma=pt&amp;modelo=exemplos/dragao.bbmodel&amp;animacao=voar">Ver este exemplo</a></div>
+</div>
+<a class="tela" href="../?idioma=pt&amp;modelo=exemplos/dragao.bbmodel&amp;animacao=voar"><img src="../imagens/paginas/bbmodel-pt.webp" alt="Dragão em cubos voando, aberto de um arquivo .bbmodel no VI3DW" width="1200" height="700"></a>
+<section>
+<h2>Como abrir</h2>
+<div>
+<ol>
+<li>Abra o <a href="../?idioma=pt">visualizador</a> e solte o .bbmodel na página.</li>
+<li>Escolha uma animação na lista da esquerda. Ela repete até você pausar.</li>
+<li>Clique em <b>Ossos</b> para ver os grupos do Blockbench como esqueleto.</li>
+</ol>
+<p>Pode soltar vários modelos de uma vez. Eles ficam na lista, e um clique troca de um para o outro.</p>
+</div>
+</section>
+<section>
+<h2>O que é lido do arquivo</h2>
+<div>
+<ul>
+<li>Cubos, malhas, billboards e splines, com UV por caixa ou por face.</li>
+<li>Keyframes lineares, suaves (Catmull-Rom), Bézier e em degraus.</li>
+<li>Expressões Molang, como <code>math.sin(query.anim_time * 360) * 10</code>.</li>
+<li>Cinemática inversa, sons e partículas da linha do tempo.</li>
+<li>Várias texturas no mesmo projeto, com troca pela aba <b>Materiais</b>.</li>
+</ul>
+<p>Funciona com projetos Bedrock, GeckoLib, Java, genéricos e de skin.</p>
+</div>
+</section>
+<section>
+<h2>Se algo não aparecer</h2>
+<div>
+<ul>
+<li><b>Modelo sem cor:</b> a textura não foi salva dentro do projeto. Solte o .png junto com o .bbmodel ou sobre o modelo já aberto.</li>
+<li><b>Sem som ou partícula:</b> o projeto guarda só o nome desses arquivos. Use <b>Abrir pasta</b> para incluir tudo.</li>
+<li><b>Animação que falta:</b> ela pode estar em um .animation.json separado. Solte esse arquivo sobre o modelo.</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Para que serve</h2>
+<div>
+<p>Para conferir um modelo recebido de outra pessoa, mostrar uma animação para quem não tem o Blockbench ou gerar um GIF do mod. Também dá para exportar o .bbmodel como .glb, com as animações, e usar em outros programas.</p><p>Se o seu modelo já foi exportado para o mod, veja como abrir <a href="../geckolib/">arquivos GeckoLib</a>.</p>
+</div>
+</section>
+<nav aria-labelledby="outras">
+<h2 id="outras">Outros formatos</h2>
+<ul>
+<li><a href="../visualizador-3d-online/">Visualizador 3D online</a></li>
+<li><a href="../geckolib/">Visualizador GeckoLib</a></li>
+<li><a href="../abrir-blend/">Abrir .blend</a></li>
+<li><a href="../visualizador-fbx/">Visualizador de FBX</a></li>
+<li><a href="../visualizador-glb/">Visualizador de GLB</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p><a href="https://github.com/joaopmoreno/VI3DW">Código no GitHub</a> <a href="https://github.com/joaopmoreno/VI3DW/issues/new/choose">Relatar um problema</a> <a href="https://github.com/joaopmoreno/VI3DW/blob/main/LICENSE">Licença GPL 3.0</a></p>
+<p>Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench, GeckoLib, Adobe ou Autodesk.</p>
+</footer>
+</body>
+</html>

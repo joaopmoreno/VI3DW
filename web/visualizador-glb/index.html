@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Pagina gerada por ferramentas/paginas/gerar.py. Mude textos.py e gere de novo. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizador de GLB e glTF online | VI3DW</title>
+<meta name="description" content="Abra .glb e .gltf no navegador, com animações, shape keys e materiais. Veja cada mapa separado e gere um link ou um código para o seu site.">
+<link rel="canonical" href="https://joaopmoreno.github.io/VI3DW/visualizador-glb/">
+<link rel="alternate" hreflang="pt-BR" href="https://joaopmoreno.github.io/VI3DW/visualizador-glb/">
+<link rel="alternate" hreflang="en" href="https://joaopmoreno.github.io/VI3DW/en/glb-viewer/">
+<link rel="alternate" hreflang="x-default" href="https://joaopmoreno.github.io/VI3DW/en/glb-viewer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VI3DW">
+<meta property="og:title" content="Visualizador de GLB e glTF"><meta property="og:description" content="Abra .glb e .gltf no navegador, com animações, shape keys e materiais. Veja cada mapa separado e gere um link ou um código para o seu site.">
+<meta property="og:url" content="https://joaopmoreno.github.io/VI3DW/visualizador-glb/"><meta property="og:image" content="https://joaopmoreno.github.io/VI3DW/imagens/previa.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2a2733">
+<link rel="icon" href="../imagens/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+<header>
+<a class="marca" href="../?idioma=pt"><img src="../imagens/icone.svg" alt="" width="26" height="26">VI3DW</a>
+<a href="../en/glb-viewer/" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<div class="abertura">
+<h1>Visualizador de GLB e glTF</h1>
+<p>Abra um .glb ou .gltf e veja animações, expressões e cada mapa do material separado. Depois, gere um link para mostrar o modelo para outra pessoa.</p>
+<div class="acoes"><a class="principal" href="../?idioma=pt">Abrir o visualizador</a><a href="../?idioma=pt&amp;modelo=exemplos/RobotExpressive.glb&amp;animacao=Wave">Ver este exemplo</a></div>
+</div>
+<a class="tela" href="../?idioma=pt&amp;modelo=exemplos/RobotExpressive.glb&amp;animacao=Wave"><img src="../imagens/paginas/gltf-pt.webp" alt="Robô acenando, aberto de um arquivo .glb, com a lista de animações" width="1200" height="700"></a>
+<section>
+<h2>Diferença entre .glb e .gltf</h2>
+<div>
+<p>Os dois são o mesmo formato. O .glb guarda tudo em um arquivo só. O .gltf é um texto que aponta para outros arquivos, normalmente um .bin e as imagens. Para abrir um .gltf, solte todos juntos ou use <b>Abrir pasta</b> no <a href="../?idioma=pt">visualizador</a>.</p>
+</div>
+</section>
+<section>
+<h2>O que é lido</h2>
+<div>
+<ul>
+<li>Animações de ossos, de objetos e de shape keys.</li>
+<li>Materiais PBR: cor, normal, rugosidade, metal, oclusão e emissão.</li>
+<li>Arquivos compactados com Draco, Meshopt e KTX2.</li>
+<li>Avatares .vrm, que usam o mesmo formato por dentro.</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Compartilhar um modelo</h2>
+<div>
+<p>Se o .glb já está na internet, a aba <b>Exportar</b> monta um link que abre o modelo direto, já na animação escolhida. Ela também gera o código para colocar o modelo dentro de outro site.</p><p>Um arquivo em um repositório público do GitHub funciona. Outros sites precisam permitir o acesso de fora (CORS).</p>
+</div>
+</section>
+<section>
+<h2>Se algo não aparecer</h2>
+<div>
+<ul>
+<li><b>Aviso de arquivo que falta:</b> o .gltf foi solto sozinho. Junte o .bin e as imagens.</li>
+<li><b>Modelo escuro demais:</b> use o modo <b>Sem luz</b> para ver só a cor da textura.</li>
+<li><b>Parte invisível:</b> confira a lista de malhas na aba <b>Modelo</b>. O ícone de olho mostra e esconde cada uma.</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Converter para .glb</h2>
+<div>
+<p>O visualizador também serve de conversor. Abra um <a href="../visualizador-fbx/">.fbx</a>, um <a href="../abrir-blend/">.blend</a> ou um <a href="../abrir-bbmodel/">.bbmodel</a> e use <b>Exportar</b> para salvar em .glb, com as animações. A conversão acontece no seu aparelho.</p>
+</div>
+</section>
+<nav aria-labelledby="outras">
+<h2 id="outras">Outros formatos</h2>
+<ul>
+<li><a href="../visualizador-3d-online/">Visualizador 3D online</a></li>
+<li><a href="../abrir-bbmodel/">Abrir .bbmodel</a></li>
+<li><a href="../geckolib/">Visualizador GeckoLib</a></li>
+<li><a href="../abrir-blend/">Abrir .blend</a></li>
+<li><a href="../visualizador-fbx/">Visualizador de FBX</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p><a href="https://github.com/joaopmoreno/VI3DW">Código no GitHub</a> <a href="https://github.com/joaopmoreno/VI3DW/issues/new/choose">Relatar um problema</a> <a href="https://github.com/joaopmoreno/VI3DW/blob/main/LICENSE">Licença GPL 3.0</a></p>
+<p>Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench, GeckoLib, Adobe ou Autodesk.</p>
+</footer>
+</body>
+</html>

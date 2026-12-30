@@ -22,4 +22,4 @@ O leitor de `.bbmodel` (`web/js/loaders/blockbench.js`) segue as regras do [Bloc
 
 - **three.js, `FBXLoader.js`**: junta todas as camadas de animação em vez de ler só a primeira. A mudança está em [`ferramentas/ajustes/fbx-camadas.json`](ferramentas/ajustes/fbx-camadas.json) e o script de atualização a aplica sozinho.
 
-Os modelos em `testes/modelos/` foram feitos para este projeto e seguem a mesma GPL 3.0.
+Os modelos em `testes/modelos/` e o dragão de `web/exemplos/` foram feitos para este projeto e seguem a mesma GPL 3.0.

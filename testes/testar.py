@@ -6,9 +6,12 @@ Requer: pip install -r testes/requisitos.txt && playwright install chromium
 import io
 import json
 import os
+import re
+import subprocess
 import sys
+from urllib.parse import unquote
 
-from base import MODELOS, navegador, pagina, rodar  # noqa: F401
+from base import MODELOS, RAIZ, navegador, pagina, rodar  # noqa: F401
 from PIL import Image
 
 # arquivo principal, companheiros, triangulos, ossos, animacoes, texturas
@@ -428,6 +431,9 @@ def ingles(t, b, base):
     for arquivos in (["heroi.glb"], ["ave.bbmodel"], ["minecraft/criatura.geo.json", "minecraft/criatura.animation.json"], ["minecraft/models/item/espada.json", "minecraft/textures/item/espada.png"], ["heroi.md3"], ["heroi.stl"], ["minecraft/armadura_epicfight.json"]):
         ev("(a) => abre(...a)", arquivos)
         ev("""async () => { v3d.player.ajustar({ fixar: true }); v3d.player.trecho = null; v3d.viewer.rastro.ativo = v3d.viewer.fantasmas.ativo = true; for (const f of ['medir', 'anotar', null]) { v3d.viewer.usarFerramenta(f); v3d.direita?.montar?.(); await aba('Mod'); } for (const b of [...document.querySelectorAll('.abas button')]) { b.click(); await espera(20); document.querySelector('#direita summary')?.click(); } let o = null; v3d.asset.raiz.traverse((x) => { if (x.isBone) o ??= x; }); if (o) { v3d.ossos(true); v3d.selecionarOsso(o); for (const b of [...document.querySelectorAll('.abas button')]) { b.click(); await espera(20); } } for (const m of ['chaves', 'curvas', '']) { v3d.linha.modo = m; v3d.linha.montar(); } v3d.player.ajustar({ fixar: false }); v3d.viewer.rastro.ativo = v3d.viewer.fantasmas.ativo = false; }""")
+    ev("abre('heroi.glb')"); quadro = pg.inner_text('#linha'); resumo = ev("aba('Model').then(() => document.querySelector('#direita').innerText)")
+    t.ok(', frame ' in quadro and 'quadro' not in quadro, 'tempo da animacao em ingles', quadro[:80])
+    t.ok(re.search(r'File\s+29 KB', resumo), 'tamanho do arquivo com a unidade', resumo[:300])
     for bt, fechar in (("#b-ajuda", "#d-ajuda"), ("#b-sobre", "#d-sobre")):
         pg.click(bt); pg.wait_for_timeout(100); ev("(d) => document.querySelector(d).close()", fechar)
     ev("async () => { await v3d.receber([{ file: new File(['x'], 'a.txt'), caminho: 'a.txt' }]); await v3d.receber([{ file: new File(['x'], 'a.glb'), caminho: 'a.glb' }]); }")
@@ -442,6 +448,62 @@ def ingles(t, b, base):
     t.ok("Solte um modelo aqui" in pg.inner_text("#inicio"), "troca para portugues e lembra")
 
 
-GRUPOS = {f.__name__: f for f in (formatos, blender, animacao, analise, exportar, interface, painel, celular, ligacoes, ingles)}
+def paginas(t, b, base):
+    """Paginas de ajuda: textos em dia, sem link quebrado, legiveis no celular e com exemplo que abre."""
+    r = subprocess.run([sys.executable, os.path.join(RAIZ, "ferramentas", "paginas", "gerar.py"), "--conferir"], capture_output=True, text=True, encoding="utf-8")
+    t.ok(r.returncode == 0, "paginas e mapa iguais aos textos", r.stdout + r.stderr)
+    site = "https://joaopmoreno.github.io/VI3DW/"
+    with open(os.path.join(RAIZ, "web", "sitemap.xml"), encoding="utf-8") as f:
+        urls = re.findall(r"<loc>([^<]+)</loc>", f.read())
+    t.ok(len(urls) == 13 and all(u.startswith(site) for u in urls), "mapa com a pagina inicial e 12 paginas", urls)
+    c = b.new_context(viewport={"width": 1280, "height": 800})
+    pg, ruins, vistos, links, exemplos = c.new_page(), [], {"title": set(), "desc": set()}, set(), set()
+    pg.on("response", lambda r: r.status >= 400 and ruins.append("%d %s" % (r.status, r.url)))
+    pg.on("pageerror", lambda e: ruins.append(str(e)))
+    LER = """() => ({ lang: document.documentElement.lang, title: document.title, desc: document.querySelector('meta[name=description]').content, canon: document.querySelector('link[rel=canonical]').href,
+      alt: Object.fromEntries([...document.querySelectorAll('link[hreflang][rel=alternate]')].map((l) => [l.hreflang, l.href])), h1: document.querySelectorAll('h1').length, h2: document.querySelectorAll('h2').length,
+      palavras: document.querySelector('main').innerText.split(/\\s+/).length, img: [...document.images].every((i) => i.complete && i.naturalWidth > 0 && i.hasAttribute('alt')), largo: document.documentElement.scrollWidth > innerWidth,
+      links: [...document.querySelectorAll('a')].map((a) => a.href), exemplo: document.querySelector('.tela').href, chaves: /[{}]/.test(document.querySelector('main').innerText) })"""
+    for u in urls[1:]:
+        caminho = u[len(site):]
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.goto(base + "/VI3DW/" + caminho, wait_until="load")
+        d = pg.evaluate(LER)
+        pg.set_viewport_size({"width": 360, "height": 740})
+        estreito = pg.evaluate("document.documentElement.scrollWidth > innerWidth")
+        idioma = "en" if caminho.startswith("en/") else "pt-BR"
+        certo = d["lang"] == idioma and d["canon"] == u and d["alt"].get(idioma) == u and d["alt"]["x-default"] == d["alt"]["en"] and set(d["alt"].values()) <= set(urls)
+        t.ok(certo and d["h1"] == 1 and d["h2"] >= 5 and d["img"] and not d["chaves"], caminho + ": idioma, enderecos e estrutura", d)
+        t.ok(20 <= len(d["title"]) <= 65 and 100 <= len(d["desc"]) <= 165 and d["palavras"] > 230, caminho + ": titulo, descricao e texto", [len(d["title"]), len(d["desc"]), d["palavras"]])
+        t.ok(not d["largo"] and not estreito, caminho + ": cabe no computador e no celular")
+        vistos["title"].add(d["title"]); vistos["desc"].add(d["desc"]); links |= set(d["links"]); exemplos.add(d["exemplo"])
+    t.ok(len(vistos["title"]) == len(vistos["desc"]) == 12, "nenhum titulo ou descricao repetido")
+    internos = {x.split("?")[0].split("#")[0] for x in links if x.startswith(base)}
+    quebrados = [x for x in internos if c.request.get(x).status != 200]
+    t.ok(not quebrados and not ruins, "nenhum link quebrado", quebrados + ruins)
+    c.close()
+    # Cada exemplo abre no visualizador, na animacao anunciada. O .blend tem o proprio grupo de testes.
+    for x in sorted(e for e in exemplos if "idioma=pt" in e and ".blend" not in e):
+        pg = pagina(b, base, x.split("/VI3DW/")[1])
+        pg.wait_for_function("v3d.asset && v3d.player.clipe", timeout=20000); pg.wait_for_timeout(200)
+        d = pg.evaluate("[v3d.player.clipe.nome.split('|').pop(), v3d.player.tocando, v3d.problemas.filter((p) => p.nivel === 'erro').length, v3d.medidas.ossos, document.querySelector('#erro').innerText]")
+        t.ok(d == [unquote(x.split("animacao=")[1]).split("|")[-1], True, 0, 43 if "Robot" in x else 16, ""] and not pg.erros, "exemplo " + x.split("modelo=exemplos/")[1].split("&")[0], [d, pg.erros])
+        pg.context.close()
+    # O mesmo dragao nos tres formatos precisa dar a mesma pose. No FBX a frente e +Z e a unidade e o centimetro.
+    poses = {}
+    pg = pagina(b, base)
+    for nome, arquivos in (("bbmodel", ["dragao.bbmodel"]), ("geckolib", ["dragao.geo.json", "dragao.animation.json", "dragao.png"]), ("fbx", ["dragao.fbx"])):
+        pg.evaluate("(l) => v3d.abrirEnderecos(l)", ["exemplos/" + a for a in arquivos])
+        k = 0.01 if nome == "fbx" else 1
+        lado = -k if nome == "fbx" else 1
+        poses[nome] = [round(v * f, 4) for a, s in (("voar", 0.25), ("rugir", 0.9), ("andar", 0.0)) for o in ("mandibula", "asa_ponta_direita", "cauda3")
+                       for v, f in zip(pg.evaluate("([a, s, o]) => { v3d.player.escolher(clipe(a), false); v3d.player.irPara(s); return onde(o); }", [a, s, o]), (lado, k, lado))]
+    t.perto(poses["bbmodel"], poses["geckolib"], "dragao: .bbmodel e GeckoLib na mesma pose", 0.001)
+    t.perto(poses["bbmodel"], poses["fbx"], "dragao: .bbmodel e .fbx na mesma pose", 0.07)
+    pg.click("#b-sobre"); href = pg.get_attribute("#d-sobre a:has-text('Como abrir cada formato')", "href")
+    t.ok(href.endswith("/VI3DW/visualizador-3d-online/"), "link na janela Sobre", href)
+
+
+GRUPOS = {f.__name__: f for f in (formatos, blender, animacao, analise, exportar, interface, painel, celular, ligacoes, ingles, paginas)}
 if __name__ == "__main__":
     sys.exit(rodar(GRUPOS))

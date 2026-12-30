@@ -22,7 +22,7 @@ python testes/testar.py animacao exportar    # só alguns grupos
 python testes/testar.py formatos --firefox   # em outro navegador
 ```
 
-Os grupos são `formatos`, `blender`, `animacao`, `analise`, `exportar`, `interface`, `painel`, `celular`, `ligacoes` e `ingles`. O site só é publicado quando todos passam.
+Os grupos são `formatos`, `blender`, `animacao`, `analise`, `exportar`, `interface`, `painel`, `celular`, `ligacoes`, `ingles` e `paginas`. O site só é publicado quando todos passam.
 
 Os modelos de teste são gerados pelo Blender. Não envie modelos que não sejam seus:
 
@@ -53,6 +53,17 @@ blender -b --factory-startup -P testes/gerar_modelos.py
 ## Textos da interface
 
 O texto em português fica no código. A tradução vai em `web/js/en.js`, com a frase em português como chave. O teste `ingles` falha se alguma ficar sem tradução. Nomes que vêm de arquivos passam por `cru()`, para não serem traduzidos.
+
+## Páginas de ajuda
+
+As páginas por formato, como `web/abrir-bbmodel/`, e o `web/sitemap.xml` são gerados. Mude os textos em `ferramentas/paginas/textos.py`, nos dois idiomas, e gere de novo:
+
+```
+python ferramentas/paginas/gerar.py              # só os textos
+python ferramentas/paginas/gerar.py --capturas   # também as imagens
+```
+
+O dragão de exemplo sai de `ferramentas/gerar_exemplos.py` e, para `.blend` e `.fbx`, de `ferramentas/exemplos_blender.py`.
 
 ## Bibliotecas
 

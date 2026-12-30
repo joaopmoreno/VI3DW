@@ -2,6 +2,13 @@
 
 As versões usam três números: o primeiro muda em mudanças grandes, o segundo em recursos novos e o terceiro em correções.
 
+## Próxima versão
+
+- Páginas de ajuda em português e inglês, uma para cada formato mais usado: `.bbmodel`, GeckoLib, `.blend`, FBX e GLB. O link fica na janela Sobre.
+- Dragão de exemplo em `.bbmodel`, GeckoLib, `.blend` e `.fbx`.
+- O parâmetro `modelo` aceita também um caminho dentro do próprio site.
+- Em inglês, o tamanho do arquivo volta a mostrar a unidade e o número do quadro aparece traduzido.
+
 ## 1.0.0 (30 de dezembro de 2026)
 
 Primeira versão numerada.

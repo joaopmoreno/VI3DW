@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Pagina gerada por ferramentas/paginas/gerar.py. Mude textos.py e gere de novo. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrir arquivo .blend online, sem instalar o Blender | VI3DW</title>
+<meta name="description" content="Abra um arquivo .blend no navegador, com ossos, texturas e animações, sem instalar o Blender. O arquivo é lido no seu aparelho e não é enviado.">
+<link rel="canonical" href="https://joaopmoreno.github.io/VI3DW/abrir-blend/">
+<link rel="alternate" hreflang="pt-BR" href="https://joaopmoreno.github.io/VI3DW/abrir-blend/">
+<link rel="alternate" hreflang="en" href="https://joaopmoreno.github.io/VI3DW/en/blend-viewer/">
+<link rel="alternate" hreflang="x-default" href="https://joaopmoreno.github.io/VI3DW/en/blend-viewer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VI3DW">
+<meta property="og:title" content="Abrir .blend online"><meta property="og:description" content="Abra um arquivo .blend no navegador, com ossos, texturas e animações, sem instalar o Blender. O arquivo é lido no seu aparelho e não é enviado.">
+<meta property="og:url" content="https://joaopmoreno.github.io/VI3DW/abrir-blend/"><meta property="og:image" content="https://joaopmoreno.github.io/VI3DW/imagens/previa.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2a2733">
+<link rel="icon" href="../imagens/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+<header>
+<a class="marca" href="../?idioma=pt"><img src="../imagens/icone.svg" alt="" width="26" height="26">VI3DW</a>
+<a href="../en/blend-viewer/" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<div class="abertura">
+<h1>Abrir .blend online</h1>
+<p>Recebeu um arquivo .blend e não tem o Blender instalado? O VI3DW abre no navegador, com ossos, texturas e animações.</p>
+<div class="acoes"><a class="principal" href="../?idioma=pt">Abrir o visualizador</a><a href="../?idioma=pt&amp;modelo=exemplos/dragao.blend&amp;animacao=andar">Ver este exemplo</a></div>
+</div>
+<a class="tela" href="../?idioma=pt&amp;modelo=exemplos/dragao.blend&amp;animacao=andar"><img src="../imagens/paginas/blend-pt.webp" alt="Dragão aberto de um arquivo .blend, com cada cor mostrando o osso que move aquela parte" width="1200" height="700"></a>
+<section>
+<h2>Como abrir</h2>
+<div>
+<ol>
+<li>Abra o <a href="../?idioma=pt">visualizador</a> e solte o .blend na página.</li>
+<li>Na primeira vez, aceite baixar o conversor, de 33 MB. Depois ele fica guardado no navegador.</li>
+<li>Espere a conversão. Arquivos pequenos levam alguns segundos.</li>
+</ol>
+<p>Se as imagens estão fora do .blend, solte a pasta inteira. No Blender, <b>Arquivo &gt; Dados externos &gt; Empacotar recursos</b> guarda tudo em um arquivo só.</p>
+</div>
+</section>
+<section>
+<h2>Por que ele consegue abrir</h2>
+<div>
+<p>O formato .blend muda a cada versão, e por isso quase nenhum site lê esse arquivo. O VI3DW não tenta adivinhar: ele roda o próprio Blender 5.3 dentro do navegador e pede a conversão para ele. Seu arquivo não é enviado, e scripts que estejam dentro dele nunca são executados.</p>
+</div>
+</section>
+<section>
+<h2>O que aparece e o que não aparece</h2>
+<div>
+<table><thead><tr><th>No arquivo</th><th>No visualizador</th></tr></thead><tbody>
+<tr><td>Malhas, armações e pesos</td><td>Sim, com até 4 ossos por vértice</td></tr>
+<tr><td>Ações e shape keys</td><td>Sim, cada ação vira uma animação da lista</td></tr>
+<tr><td>Texturas em imagem</td><td>Sim</td></tr>
+<tr><td>Materiais só com nós procedurais</td><td>Não. Faça o bake para uma imagem antes</td></tr>
+<tr><td>Luzes, fumaça e composição</td><td>Não</td></tr>
+</tbody></table>
+</div>
+</section>
+<section>
+<h2>Se não abrir</h2>
+<div>
+<ul>
+<li><b>Navegador antigo:</b> atualize. O conversor usa recursos recentes do WebAssembly.</li>
+<li><b>Arquivo muito grande no celular:</b> pode faltar memória. Tente no computador.</li>
+<li><b>Salvo em um Blender mais novo que o 5.3:</b> peça uma exportação em <a href="../visualizador-glb/">.glb</a>.</li>
+</ul>
+</div>
+</section>
+<nav aria-labelledby="outras">
+<h2 id="outras">Outros formatos</h2>
+<ul>
+<li><a href="../visualizador-3d-online/">Visualizador 3D online</a></li>
+<li><a href="../abrir-bbmodel/">Abrir .bbmodel</a></li>
+<li><a href="../geckolib/">Visualizador GeckoLib</a></li>
+<li><a href="../visualizador-fbx/">Visualizador de FBX</a></li>
+<li><a href="../visualizador-glb/">Visualizador de GLB</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p><a href="https://github.com/joaopmoreno/VI3DW">Código no GitHub</a> <a href="https://github.com/joaopmoreno/VI3DW/issues/new/choose">Relatar um problema</a> <a href="https://github.com/joaopmoreno/VI3DW/blob/main/LICENSE">Licença GPL 3.0</a></p>
+<p>Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench, GeckoLib, Adobe ou Autodesk.</p>
+</footer>
+</body>
+</html>

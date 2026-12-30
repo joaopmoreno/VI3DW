@@ -1,6 +1,7 @@
 // Transporte e linha do tempo: chaves de cada osso, curvas do osso escolhido e trecho de repetição.
 import * as THREE from 'three';
 import { h, icone, num } from './dom.js';
+import { tr } from '../idioma.js';
 
 const CORES = { rotation: '#f2b84b', position: '#6cb8ff', scale: '#7ed99a', morph: '#d79bff', visible: '#b9b1c4' };
 const NOMES = { rotation: 'Rotação', position: 'Posição', scale: 'Escala' };
@@ -83,7 +84,7 @@ export class LinhaDoTempo {
 
   #tempo(d) {
     const p = this.player;
-    this.tempo.textContent = p.clipe ? `${num(p.tempo, 2)} / ${num(d, 2)} s, quadro ${num(Math.round(p.tempo * this.fps))}` : 'Pose de repouso';
+    this.tempo.textContent = tr(p.clipe ? `${num(p.tempo, 2)} / ${num(d, 2)} s, quadro ${num(Math.round(p.tempo * this.fps))}` : 'Pose de repouso');
     this.canvas.setAttribute('aria-valuenow', p.tempo.toFixed(2));
     this.canvas.setAttribute('aria-valuemax', d.toFixed(2));
   }

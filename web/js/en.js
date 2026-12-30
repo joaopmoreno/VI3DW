@@ -125,7 +125,7 @@ export const exatos = {
   'Visualizador 3D para inspecionar modelos e animações de jogos direto no navegador.': '3D viewer to inspect game models and animations right in the browser.', Idioma: 'Language', Português: 'Português', English: 'English', Privacidade: 'Privacy',
   'Os arquivos são lidos dentro do seu navegador e não são enviados para lugar nenhum. O site não usa cookies nem rastreamento.': 'Files are read inside your browser and are not sent anywhere. The site uses no cookies or tracking.',
   'Para reabrir na próxima visita, uma cópia dos modelos fica guardada só neste navegador.': 'To reopen them on your next visit, a copy of the models is kept only in this browser.', 'Apagar a cópia guardada': 'Delete the saved copy',
-  'Ajuda e código': 'Help and code', 'Relatar um problema': 'Report a problem', 'Código no GitHub': 'Code on GitHub', Novidades: "What's new", 'Licença e créditos': 'License and credits',
+  'Ajuda e código': 'Help and code', 'Como abrir cada formato': 'How to open each format', 'Relatar um problema': 'Report a problem', 'Código no GitHub': 'Code on GitHub', Novidades: "What's new", 'Licença e créditos': 'License and credits',
   'O VI3DW é software livre, sob a licença GPL 3.0. Parte da leitura de .bbmodel segue o código do Blockbench.': 'VI3DW is free software under the GPL 3.0 license. Part of the .bbmodel reader follows the Blockbench code.',
   'Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench ou GeckoLib.': 'Independent project, not affiliated with Mojang, Microsoft, Blender, Blockbench or GeckoLib.',
 
@@ -165,7 +165,7 @@ export const moldes = [
   // Quantidades e medidas
   [/^([\d.,]+) (blocos?|unidades?|metros?)$/, (x, u) => `${x} ${UNIDADES[u]}`],
   [/^Buscar em (.+)$/, (x) => `Search ${n(x)}`], [/^Move ([\d.,]+ \S+)\.$/, (x) => `Moves ${n(x)}.`], [/^Mostrando 500 de (.+)\. Use a busca para achar os outros\.$/, 'Showing 500 of $1. Use the search to find the others.'],
-  [/^sim, opacidade (.+)$/, 'yes, opacity $1'], [/^([\d.,]+) \(desligadas\)$/, '$1 (off)'], [/^([\d.,]+) (?:s|ms|tri|GB|MB|KB|px)$/, (x) => x],
+  [/^sim, opacidade (.+)$/, 'yes, opacity $1'], [/^([\d.,]+) \(desligadas\)$/, '$1 (off)'], [/^([\d.,]+ (?:s|ms|tri|GB|MB|KB|px))$/, (x) => x],
   [/^(.+) \/ (.+) s, quadro (.+)$/, '$1 / $2 s, frame $3'], [/^Ver pelo eixo (..?)$/, 'View along the $1 axis'], [/^Ocultar (.+)$/, 'Hide $1'], [/^Mostrar (.+)$/, 'Show $1'],
   [/^Tirar (.+) da lista$/, 'Remove $1 from the list'], [/^Usar as animações de (.+) no modelo aberto$/, 'Use the animations from $1 on the open model'],
   [/^Um arquivo \.glb com o modelo, as texturas e (.+)\.$/, (x) => `A .glb file with the model, its textures and ${n(x)}.`], [/^GIF de (.+) × (.+), cerca de (.+) MB\.$/, 'GIF of $1 × $2, about $3 MB.'],

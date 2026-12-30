@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- Pagina gerada por ferramentas/paginas/gerar.py. Mude textos.py e gere de novo. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizador de FBX online, com animação e ossos | VI3DW</title>
+<meta name="description" content="Abra arquivos FBX no navegador e veja cada animação, os ossos e as texturas. Junte personagem e animações do Mixamo sem instalar nada.">
+<link rel="canonical" href="https://joaopmoreno.github.io/VI3DW/visualizador-fbx/">
+<link rel="alternate" hreflang="pt-BR" href="https://joaopmoreno.github.io/VI3DW/visualizador-fbx/">
+<link rel="alternate" hreflang="en" href="https://joaopmoreno.github.io/VI3DW/en/fbx-viewer/">
+<link rel="alternate" hreflang="x-default" href="https://joaopmoreno.github.io/VI3DW/en/fbx-viewer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VI3DW">
+<meta property="og:title" content="Visualizador de FBX com animação"><meta property="og:description" content="Abra arquivos FBX no navegador e veja cada animação, os ossos e as texturas. Junte personagem e animações do Mixamo sem instalar nada.">
+<meta property="og:url" content="https://joaopmoreno.github.io/VI3DW/visualizador-fbx/"><meta property="og:image" content="https://joaopmoreno.github.io/VI3DW/imagens/previa.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2a2733">
+<link rel="icon" href="../imagens/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+<header>
+<a class="marca" href="../?idioma=pt"><img src="../imagens/icone.svg" alt="" width="26" height="26">VI3DW</a>
+<a href="../en/fbx-viewer/" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<div class="abertura">
+<h1>Visualizador de FBX com animação</h1>
+<p>Veja o que tem dentro de um .fbx antes de importar no jogo: as animações, o esqueleto, as texturas e o tamanho real do modelo.</p>
+<div class="acoes"><a class="principal" href="../?idioma=pt">Abrir o visualizador</a><a href="../?idioma=pt&amp;modelo=exemplos/dragao.fbx&amp;animacao=esqueleto%7Candar">Ver este exemplo</a></div>
+</div>
+<a class="tela" href="../?idioma=pt&amp;modelo=exemplos/dragao.fbx&amp;animacao=esqueleto%7Candar"><img src="../imagens/paginas/fbx-pt.webp" alt="Dragão andando com o esqueleto por cima, aberto de um arquivo .fbx" width="1200" height="700"></a>
+<section>
+<h2>Como abrir</h2>
+<div>
+<ol>
+<li>Abra o <a href="../?idioma=pt">visualizador</a> e solte o .fbx na página.</li>
+<li>Se as texturas vieram em outra pasta, solte as imagens junto.</li>
+<li>Escolha a animação na lista e clique em <b>Ossos</b> para ver o esqueleto.</li>
+</ol>
+</div>
+</section>
+<section>
+<h2>Animações do Mixamo</h2>
+<div>
+<p>No Mixamo, cada animação costuma vir em um arquivo. Abra primeiro o personagem, baixado com a opção <i>With Skin</i>. Depois, solte sobre ele os outros .fbx, mesmo os baixados <i>Without Skin</i>. Cada um entra como mais uma animação na lista.</p><p>O visualizador casa os ossos pelo nome, então funciona melhor entre personagens que usam o mesmo esqueleto. A opção <b>Manter no lugar</b> prende o personagem quando a animação anda para a frente.</p>
+</div>
+</section>
+<section>
+<h2>O que conferir antes de importar</h2>
+<div>
+<ul>
+<li><b>Tamanho:</b> muitos FBX usam centímetros. Se o modelo tem 180 unidades de altura, a escala do jogo precisa ser ajustada.</li>
+<li><b>Pesos:</b> o modo Pesos mostra com cores quanto o osso escolhido puxa cada parte.</li>
+<li><b>Loop:</b> a aba Verificação avisa quando o fim da animação não encaixa no começo.</li>
+<li><b>Triângulos e materiais:</b> os totais ficam na aba Modelo.</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Limites</h2>
+<div>
+<p>Materiais próprios do 3ds Max ou do Maya aparecem de forma simplificada. O VI3DW não grava .fbx, mas exporta o modelo com as animações como <a href="../visualizador-glb/">.glb</a>, que Godot e Blender importam direto.</p>
+</div>
+</section>
+<nav aria-labelledby="outras">
+<h2 id="outras">Outros formatos</h2>
+<ul>
+<li><a href="../visualizador-3d-online/">Visualizador 3D online</a></li>
+<li><a href="../abrir-bbmodel/">Abrir .bbmodel</a></li>
+<li><a href="../geckolib/">Visualizador GeckoLib</a></li>
+<li><a href="../abrir-blend/">Abrir .blend</a></li>
+<li><a href="../visualizador-glb/">Visualizador de GLB</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p><a href="https://github.com/joaopmoreno/VI3DW">Código no GitHub</a> <a href="https://github.com/joaopmoreno/VI3DW/issues/new/choose">Relatar um problema</a> <a href="https://github.com/joaopmoreno/VI3DW/blob/main/LICENSE">Licença GPL 3.0</a></p>
+<p>Projeto independente, sem ligação com Mojang, Microsoft, Blender, Blockbench, GeckoLib, Adobe ou Autodesk.</p>
+</footer>
+</body>
+</html>

@@ -43,6 +43,8 @@ Solte um modelo de jogo na página e veja a animação rodando, com ossos, pesos
 | `.obj` `.stl` `.ply` `.usdz` `.usdc` `.3ds` `.3mf` `.vox` `.off` `.wrl` `.bvh` | |
 | `.x` `.b3d` `.ms3d` `.smd` `.md5mesh` `.lwo` `.ase` `.ac` e outros | Lidos com o assimp |
 
+Passo a passo por formato: [.bbmodel](https://joaopmoreno.github.io/VI3DW/abrir-bbmodel/), [GeckoLib](https://joaopmoreno.github.io/VI3DW/geckolib/), [.blend](https://joaopmoreno.github.io/VI3DW/abrir-blend/), [FBX](https://joaopmoreno.github.io/VI3DW/visualizador-fbx/) e [GLB](https://joaopmoreno.github.io/VI3DW/visualizador-glb/).
+
 Se as texturas ou animações estão em arquivos separados, solte tudo junto ou use **Abrir pasta**. Com um modelo aberto, dá para soltar uma textura ou uma animação sobre ele, inclusive FBX do Mixamo.
 
 ### Limites
@@ -78,7 +80,7 @@ A página também oferece comandos para scripts e, nos navegadores com WebMCP, f
 | `web/vendor/` | Bibliotecas de terceiros, com versão e origem em `versoes.json` |
 | `servidor/` | Servidor local do Windows |
 | `testes/` | Testes automáticos e os modelos usados neles |
-| `ferramentas/` | Atualização das bibliotecas |
+| `ferramentas/` | Atualização das bibliotecas, páginas de ajuda e modelos de exemplo |
 
 ## Licença
 

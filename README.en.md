@@ -37,6 +37,8 @@ Drop a game model on the page and watch its animation run, with bones, weights, 
 | `.obj` `.stl` `.ply` `.usdz` `.usdc` `.3ds` `.3mf` `.vox` `.off` `.wrl` `.bvh` | |
 | `.x` `.b3d` `.ms3d` `.smd` `.md5mesh` `.lwo` `.ase` `.ac` and more | Read with assimp |
 
+Step by step for each format: [.bbmodel](https://joaopmoreno.github.io/VI3DW/en/bbmodel-viewer/), [GeckoLib](https://joaopmoreno.github.io/VI3DW/en/geckolib-viewer/), [.blend](https://joaopmoreno.github.io/VI3DW/en/blend-viewer/), [FBX](https://joaopmoreno.github.io/VI3DW/en/fbx-viewer/) and [GLB](https://joaopmoreno.github.io/VI3DW/en/glb-viewer/).
+
 If textures or animations are in separate files, drop everything together or use **Open folder**. With a model open, you can drop a texture or an animation on it, including Mixamo FBX files.
 
 ### Limits

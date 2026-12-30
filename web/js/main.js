@@ -343,7 +343,7 @@ const app = {
     this.ocupar('Baixando o modelo…');
     try {
       const lista = await Promise.all(urls.map(async (u) => {
-        const url = new URL(u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\//, 'https://raw.githubusercontent.com/$1/'));
+        const url = new URL(u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\//, 'https://raw.githubusercontent.com/$1/'), location.href);
         if (!/^https?:$/.test(url.protocol)) throw new Error('O endereço precisa começar com https://.');
         let r;
         try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { throw new Error(`O site ${url.hostname} não permite abrir o arquivo daqui. Baixe o modelo e abra pelo botão Abrir arquivos.`); }

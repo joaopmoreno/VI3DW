@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Pagina gerada por ferramentas/paginas/gerar.py. Mude textos.py e gere de novo. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeckoLib viewer: preview models and animations | VI3DW</title>
+<meta name="description" content="Preview GeckoLib models and animations in your browser before launching Minecraft. Drop the .geo.json, .animation.json and texture. Finds misnamed bones.">
+<link rel="canonical" href="https://joaopmoreno.github.io/VI3DW/en/geckolib-viewer/">
+<link rel="alternate" hreflang="pt-BR" href="https://joaopmoreno.github.io/VI3DW/geckolib/">
+<link rel="alternate" hreflang="en" href="https://joaopmoreno.github.io/VI3DW/en/geckolib-viewer/">
+<link rel="alternate" hreflang="x-default" href="https://joaopmoreno.github.io/VI3DW/en/geckolib-viewer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VI3DW">
+<meta property="og:title" content="GeckoLib model and animation viewer"><meta property="og:description" content="Preview GeckoLib models and animations in your browser before launching Minecraft. Drop the .geo.json, .animation.json and texture. Finds misnamed bones.">
+<meta property="og:url" content="https://joaopmoreno.github.io/VI3DW/en/geckolib-viewer/"><meta property="og:image" content="https://joaopmoreno.github.io/VI3DW/imagens/previa.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2a2733">
+<link rel="icon" href="../../imagens/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/paginas.css">
+</head>
+<body>
+<header>
+<a class="marca" href="../../?idioma=en"><img src="../../imagens/icone.svg" alt="" width="26" height="26">VI3DW</a>
+<a href="../../geckolib/" hreflang="pt-BR" lang="pt-BR">Português</a>
+</header>
+<main>
+<div class="abertura">
+<h1>GeckoLib model and animation viewer</h1>
+<p>See your mob&#x27;s animation before you launch Minecraft. Drop the .geo.json, the .animation.json and the texture, and VI3DW puts the three together.</p>
+<div class="acoes"><a class="principal" href="../../?idioma=en">Open the viewer</a><a href="../../?idioma=en&amp;modelo=exemplos/dragao.geo.json&amp;modelo=exemplos/dragao.animation.json&amp;modelo=exemplos/dragao.png&amp;animacao=rugir">See this example</a></div>
+</div>
+<a class="tela" href="../../?idioma=en&amp;modelo=exemplos/dragao.geo.json&amp;modelo=exemplos/dragao.animation.json&amp;modelo=exemplos/dragao.png&amp;animacao=rugir"><img src="../../imagens/paginas/geckolib-en.webp" alt="Roaring dragon with its skeleton visible, opened from files exported for GeckoLib" width="1200" height="700"></a>
+<section>
+<h2>Which files to drop</h2>
+<div>
+<table><thead><tr><th>File</th><th>What it is for</th></tr></thead><tbody>
+<tr><td>.geo.json</td><td>The bones and cubes. This is the only required file</td></tr>
+<tr><td>.animation.json</td><td>The animations</td></tr>
+<tr><td>.png</td><td>The texture</td></tr>
+</tbody></table>
+<p>Drop all three on the <a href="../../?idioma=en">viewer</a>. You can also click <b>Open folder</b> and choose your mod's <code>assets</code> folder: each model finds its own texture and animations.</p>
+</div>
+</section>
+<section>
+<h2>What works as it does in game</h2>
+<div>
+<ul>
+<li>Every GeckoLib easing, such as <code>easeInOutSine</code> and <code>easeOutBounce</code>.</li>
+<li>Molang expressions for rotation, position and scale.</li>
+<li>Loop, play once, and hold on the last frame.</li>
+<li>Locators, sounds and particles placed on the timeline.</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Mistakes it points out</h2>
+<div>
+<ul>
+<li>An animation that names a bone the model does not have, usually because of a typo.</li>
+<li>A loop that jumps because the last frame differs from the first.</li>
+<li>A texture with the wrong name, or one that was not found.</li>
+</ul>
+<p>Everything is in the <b>Checks</b> tab, with the name of the bone or file.</p>
+</div>
+</section>
+<section>
+<h2>What only the game shows</h2>
+<div>
+<p>Transitions controlled by Java code, render layers, and animations that depend on the mob's state need the mod to be running. In the viewer you can still test the change between two animations with the <b>Smooth transition</b> option.</p><p>Still working on the Blockbench project? See how to <a href="../../en/bbmodel-viewer/">open the .bbmodel</a> directly.</p>
+</div>
+</section>
+<nav aria-labelledby="outras">
+<h2 id="outras">Other formats</h2>
+<ul>
+<li><a href="../../en/3d-model-viewer/">Online 3D model viewer</a></li>
+<li><a href="../../en/bbmodel-viewer/">BBModel viewer</a></li>
+<li><a href="../../en/blend-viewer/">Blend file viewer</a></li>
+<li><a href="../../en/fbx-viewer/">FBX viewer</a></li>
+<li><a href="../../en/glb-viewer/">GLB viewer</a></li>
+</ul>
+</nav>
+</main>
+<footer>
+<p><a href="https://github.com/joaopmoreno/VI3DW">Code on GitHub</a> <a href="https://github.com/joaopmoreno/VI3DW/issues/new/choose">Report a problem</a> <a href="https://github.com/joaopmoreno/VI3DW/blob/main/LICENSE">GPL 3.0 license</a></p>
+<p>An independent project, not affiliated with Mojang, Microsoft, Blender, Blockbench, GeckoLib, Adobe or Autodesk.</p>
+</footer>
+</body>
+</html>

@@ -232,6 +232,7 @@ O repositório tem código organizado e publicação automática, mas faltava qu
 
 - [x] **Página "Sobre" no site:** o que é, quem fez, privacidade, licença, créditos e link para relatar problemas. Esforço baixo.
 - [ ] **Aparecer no Google:** a descrição e o mapa do site já existem. Falta cadastrar o site no Google Search Console, com a conta de quem mantém o projeto. Esforço baixo.
+- [x] **Páginas que as buscas entendam:** uma por formato, em português e inglês, com passo a passo, limites e um exemplo que abre no visualizador. Esforço médio.
 - [ ] **Domínio próprio**, como `vi3dw.com`. O GitHub Pages aceita, mas o domínio tem custo anual. Verificar antes se está livre. Esforço baixo.
 - [ ] **Divulgar onde o público está,** depois da v1.0: comunidades de Blockbench, GeckoLib e criação de mods. Respeitar as regras de cada uma. Esforço baixo.
 
