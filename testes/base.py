@@ -71,8 +71,12 @@ class Teste:
 @contextlib.contextmanager
 def navegador(tipo="chromium"):
     with sync_playwright() as p:
-        # Servidores sem placa de video desenham com o SwiftShader, que o Chromium so usa quando autorizado.
-        b = getattr(p, tipo).launch(args=["--enable-unsafe-swiftshader"] if tipo == "chromium" else [])
+        # Servidores sem placa de video precisam de ajuda para oferecer WebGL: o Chromium so usa o SwiftShader
+        # quando autorizado, e o Firefox so desenha com uma tela (no GitHub, a virtual do xvfb-run).
+        opcoes = {"chromium": {"args": ["--enable-unsafe-swiftshader"]}, "webkit": {}, "firefox": {}}[tipo]
+        if tipo == "firefox" and os.environ.get("GITHUB_ACTIONS"):
+            opcoes = {"headless": False, "firefox_user_prefs": {"webgl.force-enabled": True}}
+        b = getattr(p, tipo).launch(**opcoes)
         try:
             yield b
         finally:
@@ -90,7 +94,10 @@ def pagina(b, base, consulta="", idioma="pt-BR", tela=(1366, 820), contexto=None
     if antes:
         pg.add_init_script(antes)
     pg.goto(base + "/VI3DW/" + consulta)
-    pg.wait_for_function("!!window.VI3DW", timeout=30000)
+    try:
+        pg.wait_for_function("!!window.VI3DW", timeout=30000)
+    except Exception:
+        raise RuntimeError("o site nao iniciou. Tela: %s | %s" % (pg.inner_text("#inicio")[:200], pg.erros))
     pg.evaluate(AJUDA + "; 0")  # sem o 0, o Playwright chamaria a ultima funcao
     return pg
 

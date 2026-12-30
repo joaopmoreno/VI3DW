@@ -167,7 +167,7 @@ export class CameraLivre {
     this.aoMexer();
   }
 
-  pular() { this.alvo.copy(this.alvoQ); this.teta = this.tetaQ; this.fi = this.fiQ; this.dist = this.distQ; }
+  pular() { this.alvo.copy(this.alvoQ); this.teta = this.tetaQ; this.fi = this.fiQ; this.dist = this.distQ; this.atualizar(0); }
 
   vista(nome) {
     // "frente" e afins giram com o modelo (no Minecraft a frente é -Z); os nomes de eixo são absolutos.

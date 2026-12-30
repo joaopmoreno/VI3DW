@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: testes/requisitos.txt
       - run: pip install -r testes/requisitos.txt
       - run: playwright install --with-deps ${{ matrix.navegador }}
-      - run: python testes/testar.py --${{ matrix.navegador }}
+      - run: xvfb-run -a python testes/testar.py --${{ matrix.navegador }}
 
   publicar:
     needs: testar
