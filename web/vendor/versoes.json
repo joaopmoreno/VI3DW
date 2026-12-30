@@ -1,0 +1,102 @@
+{
+  "three": {
+    "versao": "0.188.0",
+    "licenca": "MIT",
+    "site": "https://threejs.org",
+    "integridade": "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==",
+    "arquivos": {
+      "build/three.module.js": "vendor/three/three.module.js",
+      "build/three.core.js": "vendor/three/three.core.js",
+      "LICENSE": "vendor/three/LICENSE",
+      "examples/jsm/libs/draco/draco_wasm_wrapper.js": "vendor/three/addons/libs/draco/draco_wasm_wrapper.js",
+      "examples/jsm/libs/draco/draco_decoder.wasm": "vendor/three/addons/libs/draco/draco_decoder.wasm",
+      "examples/jsm/libs/draco/README.md": "vendor/three/addons/libs/draco/README.md",
+      "examples/jsm/libs/basis/basis_transcoder.js": "vendor/three/addons/libs/basis/basis_transcoder.js",
+      "examples/jsm/libs/basis/basis_transcoder.wasm": "vendor/three/addons/libs/basis/basis_transcoder.wasm",
+      "examples/jsm/libs/basis/README.md": "vendor/three/addons/libs/basis/README.md"
+    }
+  },
+  "assimpjs": {
+    "versao": "0.0.10",
+    "licenca": "MIT (assimp: BSD-3-Clause)",
+    "site": "https://github.com/kovacsv/assimpjs",
+    "integridade": "sha512-iY8M+eQzdCvfSkdduj6sPmIbP2fIn40PK6JRrAMxBawL3tHG6Mm0qvitkxB3ZoFBug5o7IdbzQK+jujZTopGPQ==",
+    "arquivos": {
+      "dist/assimpjs.js": "vendor/assimp/assimpjs.js",
+      "dist/assimpjs.wasm": "vendor/assimp/assimpjs.wasm",
+      "dist/license.assimp.txt": "vendor/assimp/license.assimp.txt",
+      "LICENSE.md": "vendor/assimp/license.assimpjs.txt"
+    }
+  },
+  "@knervous/blender-web": {
+    "versao": "0.0.5",
+    "licenca": "GPL-3.0-or-later",
+    "site": "https://www.npmjs.com/package/@knervous/blender-web",
+    "integridade": "sha512-2zvq0fCeoqEe7usry4k7hwgD7xc7gWHvzNq29vnk0VXL6PEaa+CoSiA95by1Z5P7BHwJUYtyXGHaY/j+4rv+rg==",
+    "arquivos": {
+      "LICENSE": "vendor/blender/LICENSE",
+      "THIRD-PARTY-LICENSES.md": "vendor/blender/THIRD-PARTY-LICENSES.md",
+      "dist/browser/index.js": "vendor/blender/browser/index.js",
+      "dist/browser/brotli.js": "vendor/blender/browser/brotli.js",
+      "dist/project/protocol.generated.js": "vendor/blender/project/protocol.generated.js",
+      "dist/browser/run-worker.js": "vendor/blender/runtime/run-worker.js",
+      "runtime/brotli-decode.wasm": "vendor/blender/runtime/brotli-decode.wasm",
+      "runtime/manifest.json": "vendor/blender/runtime/manifest.json",
+      "runtime/st/manifest.json": "vendor/blender/runtime/st/manifest.json",
+      "runtime/st/blender.js": "vendor/blender/runtime/st/blender.js",
+      "runtime/st/blender.wasm.br": "vendor/blender/runtime/st/blender.wasm.br",
+      "runtime/st/blender.data.br": "vendor/blender/runtime/st/blender.data.br"
+    }
+  },
+  "wintersky": {
+    "versao": "1.4.0",
+    "licenca": "MIT",
+    "site": "https://github.com/JannisX11/wintersky",
+    "integridade": "sha512-95belqo86KUFlJmtV5dbWcC5i7OjbaYg3+3QUalCs4ayAMc0NRJM4OV8QOnAnAeDJ+HGlBW15Si96FM+eDYLnA==",
+    "arquivos": {
+      "dist/wintersky.esm.js": "vendor/wintersky/wintersky.esm.js",
+      "LICENSE": "vendor/wintersky/LICENSE"
+    }
+  },
+  "molangjs": {
+    "versao": "1.7.1",
+    "licenca": "MIT",
+    "site": "https://github.com/JannisX11/MolangJS",
+    "integridade": "sha512-V6VHE030O8vflK8r+2iqnCsApqihcMklQ6MnJigO2ABNJ2ymWPCXqrmUiSGbY1a3XJbSHTFGSpxIIVvBe/+irg==",
+    "arquivos": {
+      "dist/molang.esm.js": "vendor/wintersky/molang.esm.js",
+      "LICENSE": "vendor/wintersky/LICENSE.molangjs"
+    }
+  },
+  "tinycolor2": {
+    "versao": "1.6.0",
+    "licenca": "MIT",
+    "site": "https://github.com/bgrins/TinyColor",
+    "integridade": "sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==",
+    "arquivos": {
+      "esm/tinycolor.js": "vendor/wintersky/tinycolor.esm.js",
+      "LICENSE": "vendor/wintersky/LICENSE.tinycolor2"
+    }
+  },
+  "gifenc": {
+    "versao": "1.0.3",
+    "licenca": "MIT",
+    "site": "https://github.com/mattdesl/gifenc",
+    "integridade": "sha512-xdr6AdrfGBcfzncONUOlXMBuc5wJDtOueE3c5rdG0oNgtINLD+f2iFZltrBRZYzACRbKr+mSVU/x98zv2u3jmw==",
+    "arquivos": {
+      "dist/gifenc.esm.js": "vendor/gifenc/gifenc.esm.js",
+      "LICENSE.md": "vendor/gifenc/LICENSE"
+    }
+  },
+  "@fontsource-variable/archivo": {
+    "versao": "5.2.8",
+    "licenca": "OFL-1.1",
+    "site": "https://github.com/Omnibus-Type/Archivo",
+    "integridade": "sha512-R8EotpKHEsKv7d7oiUyjyPENRi2gtAlwdTlzDCOs5BfX/LJP7jvUYJ4fF/qyd3rnbgk3r1xp33g1P57bYJfhzQ==",
+    "arquivos": {
+      "files/archivo-latin-wdth-normal.woff2": "fonts/archivo-latin-wdth-normal.woff2",
+      "files/archivo-latin-ext-wdth-normal.woff2": "fonts/archivo-latin-ext-wdth-normal.woff2",
+      "LICENSE": "fonts/LICENSE"
+    }
+  }
+}
