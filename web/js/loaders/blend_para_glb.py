@@ -56,6 +56,76 @@ def remendar_imagens():
                           "Arquivo > Dados externos > Empacotar recursos no Blender." % nome)
 
 
+def subdividir(malha, niveis, simples, limite):
+    """Catmull-Clark para versoes do Blender compiladas sem OpenSubdiv (a do navegador), onde o modificador nao faz nada."""
+    import bmesh
+    for nivel in range(niveis):
+        bm = bmesh.new()
+        bm.from_mesh(malha)
+        pesos = bm.verts.layers.deform.active
+        vinco = bm.edges.layers.float.get("crease_edge")
+        originais, faces, arestas = list(bm.verts), list(bm.faces), list(bm.edges)
+        centro = {f: f.calc_center_median() for f in faces}
+        ponto = {}
+        for v in originais:
+            borda = [e for e in v.link_edges if len(e.link_faces) != 2 or (vinco and e[vinco] >= 0.5)]
+            if simples or not v.link_faces or len(borda) > 2:
+                ponto[v] = v.co.copy()
+            elif len(borda) == 2:
+                ponto[v] = v.co * 0.75 + (borda[0].other_vert(v).co + borda[1].other_vert(v).co) * 0.125
+            else:
+                n = len(v.link_edges)
+                q = sum((centro[f] for f in v.link_faces), v.co * 0) / len(v.link_faces)
+                r = sum(((e.verts[0].co + e.verts[1].co) / 2 for e in v.link_edges), v.co * 0) / n
+                ponto[v] = (q + r * 2 + v.co * (n - 3)) / n
+        alvo = []
+        for e in arestas:
+            a, b = e.verts
+            meio = (a.co + b.co) / 2
+            dura = simples or len(e.link_faces) != 2 or (vinco and e[vinco] >= 0.5)
+            alvo.append(meio if dura else (a.co + b.co + centro[e.link_faces[0]] + centro[e.link_faces[1]]) / 4)
+        media = {f: [] for f in faces}
+        if pesos:
+            for f in faces:
+                soma = {}
+                for v in f.verts:
+                    for g, w in v[pesos].items():
+                        soma[g] = soma.get(g, 0) + w / len(f.verts)
+                media[f] = list(soma.items())
+        meios = [bmesh.utils.edge_split(e, e.verts[0], 0.5)[1] for e in arestas]
+        r = bmesh.ops.poke(bm, faces=faces)
+        base = set(originais)
+        for c, f in zip(r["verts"], faces):
+            c.co = centro[f] if f in centro else c.co
+            if pesos:
+                c[pesos].clear()
+                for g, w in media[f]:
+                    c[pesos][g] = w
+        bmesh.ops.dissolve_edges(bm, edges=[e for c in r["verts"] for e in c.link_edges if e.other_vert(c) in base], use_verts=False)
+        for v, co in ponto.items():
+            v.co = co
+        for v, co in zip(meios, alvo):
+            v.co = co
+        if limite and not simples and nivel == niveis - 1:
+            # Leva os vertices para a superficie final, como faz a opcao "Use Limit Surface".
+            novo = {}
+            for v in bm.verts:
+                borda = [e for e in v.link_edges if len(e.link_faces) != 2 or (vinco and e[vinco] >= 0.5)]
+                if len(borda) == 2:
+                    novo[v] = (v.co * 4 + borda[0].other_vert(v).co + borda[1].other_vert(v).co) / 6
+                elif not borda and v.link_faces:
+                    n = len(v.link_edges)
+                    perto = sum((e.other_vert(v).co for e in v.link_edges), v.co * 0)
+                    vizinhos = {e.other_vert(v) for e in v.link_edges} | {v}
+                    longe = sum((w.co for f in v.link_faces for w in f.verts if w not in vizinhos), v.co * 0)
+                    novo[v] = (v.co * n * n + perto * 4 + longe) / (n * (n + 5))
+            for v, co in novo.items():
+                v.co = co
+        bm.to_mesh(malha)
+        bm.free()
+        malha.update()
+
+
 importar()
 if bpy.context.mode != "OBJECT" and bpy.context.object:
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -81,7 +151,9 @@ for obj in cena.objects:
 
 # Aplicar modificadores no exportador apaga shape keys; nesse caso aplica malha a malha.
 com_chaves = [o for o in exportaveis if o.type == "MESH" and o.data.shape_keys]
-if com_chaves:
+sem_subdivisao = not getattr(bpy.app.build_options, "opensubdiv", True) and any(
+    m.type in {"SUBSURF", "MULTIRES"} for o in exportaveis for m in o.modifiers)
+if com_chaves or sem_subdivisao:
     for obj in exportaveis:
         extras = [m for m in obj.modifiers if m.type != "ARMATURE" and m.show_viewport]
         if obj.type != "MESH" or not extras:
@@ -93,6 +165,17 @@ if com_chaves:
         obj.hide_set(False)
         obj.data = obj.data.copy()
         for m in extras:
+            if sem_subdivisao and m.type == "SUBSURF":
+                if len(obj.data.polygons) * 4 ** m.levels > 400000:
+                    avisos.append("%s: a subdivisao foi pulada por gerar faces demais para o navegador." % obj.name)
+                else:
+                    subdividir(obj.data, m.levels, m.subdivision_type == "SIMPLE", m.use_limit_surface)
+                obj.modifiers.remove(m)
+                continue
+            if sem_subdivisao and m.type == "MULTIRES":
+                avisos.append("%s: a escultura do Multires nao aparece; so a malha de base." % obj.name)
+                obj.modifiers.remove(m)
+                continue
             try:
                 with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
                     bpy.ops.object.modifier_apply(modifier=m.name)
@@ -113,7 +196,7 @@ if not exportaveis:
 
 opcoes = dict(
     filepath=saida, export_format="GLB", use_selection=True,
-    export_apply=not com_chaves, export_yup=True,
+    export_apply=not (com_chaves or sem_subdivisao), export_yup=True,
     export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
     export_optimize_animation_size=False, export_anim_slide_to_zero=True,
     export_morph=True, export_skins=True, export_def_bones=False,

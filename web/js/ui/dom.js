@@ -43,3 +43,13 @@ export function avisar(texto, tipo = 'info') {
   $('#avisos').append(e);
   setTimeout(() => e.remove(), tipo === 'erro' ? 9000 : 4500);
 }
+
+/** Pergunta em uma janela do próprio site. Resolve true ou false. */
+export function confirmar({ titulo, texto, sim = 'Continuar', nao = 'Cancelar' }) {
+  return new Promise((ok) => {
+    const d = h('dialog.pergunta', { onclose: () => { ok(d.returnValue === 'sim'); d.remove(); } }, h('form', { method: 'dialog' },
+      h('h2', {}, titulo), h('p', {}, texto), h('div.acoes', {}, h('button.principal', { value: 'sim' }, sim), h('button', { value: 'nao' }, nao))));
+    document.body.append(d);
+    d.showModal();
+  });
+}

@@ -1,3 +1,6 @@
 .claude/
 __pycache__/
 *.log
+_teste/
+.venv/
+testes/saida/

@@ -22,7 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ_WEB = os.path.join(os.path.dirname(AQUI), "web")
-SCRIPT_BLENDER = os.path.join(AQUI, "blend_para_glb.py")
+SCRIPT_BLENDER = os.path.join(RAIZ_WEB, "js", "loaders", "blend_para_glb.py")
 CACHE = os.path.join(tempfile.gettempdir(), "visualizador3d-cache")
 PORTA_PADRAO = 8730
 TEMPO_MAX_CONVERSAO = 600

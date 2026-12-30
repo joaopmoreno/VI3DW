@@ -7,7 +7,7 @@ import { Viewer } from './viewer.js';
 import { MODOS, malhas } from './shading.js';
 import { medirModelo, verificar } from './checks.js';
 import { criarMaterial } from './loaders/blockbench.js';
-import { $, h, avisar, num, plural } from './ui/dom.js';
+import { $, h, avisar, confirmar, num, plural } from './ui/dom.js';
 import { Esquerda, Direita } from './ui/panels.js';
 import { LinhaDoTempo } from './ui/timeline.js';
 
@@ -56,7 +56,7 @@ const app = {
     this.ocupar(`Abrindo ${item.nome}…`);
     await new Promise((ok) => setTimeout(ok, 16));
     try {
-      const asset = await abrir(item, { conjunto: item.conjunto, renderer: viewer.renderer, variante, progresso: (t) => vez === this.pedido && this.ocupar(t) });
+      const asset = await abrir(item, { conjunto: item.conjunto, renderer: viewer.renderer, variante, confirmar, progresso: (t) => vez === this.pedido && this.ocupar(t) });
       if (vez !== this.pedido) return;
       asset.variante = variante;
       const nomeClipe = manter ? player.clipe?.nome : null, tocava = player.tocando;
@@ -85,7 +85,7 @@ const app = {
       direita.fechados.clear();
       this.atualizarTudo();
     } catch (e) {
-      if (vez !== this.pedido) return;
+      if (vez !== this.pedido || e.cancelado) return;
       console.error(e);
       this.erro(`${item.nome}: ${e.message}`);
     } finally { if (vez === this.pedido) this.ocupar(null); esquerda.listarArquivos(); }
@@ -130,7 +130,7 @@ const app = {
     player.escolher(null, false);
     for (const i of itens) {
       try {
-        const r = await lerAnimacoesPara(this.asset, i, { conjunto: i.conjunto ?? this.conjunto, renderer: viewer.renderer, progresso: (t) => this.ocupar(t) });
+        const r = await lerAnimacoesPara(this.asset, i, { conjunto: i.conjunto ?? this.conjunto, renderer: viewer.renderer, confirmar, progresso: (t) => this.ocupar(t) });
         if (r.batem < minimo) throw new Error('Esqueletos diferentes.');
         somadas.push(...r.clipes); this.atual.extras.push(i); menor = Math.min(menor, r.batem);
       } catch (e) { erros.push(e.message); }

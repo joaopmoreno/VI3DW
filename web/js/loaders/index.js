@@ -219,30 +219,11 @@ Object.assign(LEITORES, { glb: LEITORES.gltf, vrm: LEITORES.gltf, zae: LEITORES.
 
 async function abrirAssimp(c) { const m = await import('./assimp.js'); return m.abrirAssimp(c); }
 
-/** Envia o arquivo e as texturas vizinhas para o servidor local, que usa o Blender em segundo plano. */
 async function abrirBlender(c) {
-  const pedir = async (rota, corpo) => {
-    let r;
-    try { r = await fetch(rota, { method: 'POST', body: corpo, headers: { 'X-Visualizador': '1' } }); } catch {
-      throw new Error('O servidor local não respondeu. Abra o visualizador pelo "Iniciar Visualizador.bat" para usar arquivos .blend.');
-    }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.erro ?? `O servidor respondeu ${r.status}.`);
-    return j;
-  };
-  const temServidor = await fetch('/api/status').then((r) => r.ok && r.json()).then((j) => j?.app === 'visualizador3d').catch(() => false);
-  if (!temServidor) throw new Error(`A versão online não abre .${c.item.ext}, porque esse formato precisa do Blender. No Blender, use Arquivo > Exportar > glTF 2.0 (.glb) e abra o .glb aqui, ou use a versão do computador (Iniciar Visualizador.bat).`);
-  c.progresso('Enviando ao Blender…');
-  const pasta = c.item.caminho.slice(0, -c.item.nome.length);
-  const juntos = c.conjunto.lista.filter((o) => o !== c.item && IMAGENS.has(o.ext) && o.caminho.startsWith(pasta)).slice(0, 300);
-  const arquivos = [c.item, ...juntos].map((o) => ({ o, caminho: o.caminho.slice(pasta.length) }));
-  const partes = await Promise.all(arquivos.map(async ({ o, caminho }) => `${caminho}:${o.file.size}:${o === c.item ? hex(await crypto.subtle.digest('SHA-256', await o.file.arrayBuffer())) : o.file.lastModified}`));
-  const id = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(partes.join('\n')))).slice(0, 32);
-  for (const { o, caminho } of arquivos) await pedir(`/api/enviar?id=${id}&caminho=${encodeURIComponent(caminho)}`, o.file);
-  c.progresso('O Blender está convertendo o arquivo…');
-  const rel = await pedir(`/api/converter?id=${id}&principal=${encodeURIComponent(c.item.nome)}`);
+  const { converterNoBlender } = await import('./blender.js');
+  const { glb, relatorio: rel } = await converterNoBlender(c);
   c.progresso('Montando o modelo…');
-  const r = await abrirGltf(await (await fetch(rel.url)).arrayBuffer(), c);
+  const r = await abrirGltf(glb, c);
   const mods = Object.entries(rel.modificadores ?? {}).map(([n, l]) => `${n}: ${l.map((x) => x.toLowerCase()).join(', ')}`);
   r.avisos = [...r.avisos, ...(rel.avisos ?? [])];
   if (rel.ocultos?.length) r.avisos.push(`Objetos ocultos no Blender que ficaram de fora: ${rel.ocultos.slice(0, 12).join(', ')}${rel.ocultos.length > 12 ? '…' : ''}`);
@@ -251,13 +232,11 @@ async function abrirBlender(c) {
   for (const cl of r.clipes) cl.userData = { ...cl.userData, fps: rel.fps };
   return r;
 }
-const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-
 /** Abre um modelo e padroniza o resultado. */
-export async function abrir(item, { conjunto, renderer, progresso = () => {}, variante = 0 }) {
+export async function abrir(item, { conjunto, renderer, progresso = () => {}, confirmar, variante = 0 }) {
   const faltando = new Set();
   const manager = criarManager(conjunto, item, faltando);
-  const ctx = { item, conjunto, renderer, faltando, manager, progresso, variante };
+  const ctx = { item, conjunto, renderer, faltando, manager, progresso, confirmar, variante };
   const ext = extensao(item.nome);
   const tipo = item.tipo ?? (ext === 'json' ? tipoDeJson(await lerJson(item)) : ext);
   if (NAO_ABREM[ext]) throw new Error(`Arquivos do ${NAO_ABREM[ext]} são fechados e só abrem no próprio programa. Exporte como FBX ou GLB.`);
@@ -268,7 +247,8 @@ export async function abrir(item, { conjunto, renderer, progresso = () => {}, va
   else if (LEITORES[tipo]) tentativas.push(LEITORES[tipo]);
   else if (ASSIMP.has(tipo)) tentativas.push(abrirAssimp);
   if (RESERVA_ASSIMP.has(tipo)) tentativas.push(abrirAssimp);
-  if (RESERVA_BLENDER.has(tipo)) tentativas.push(abrirBlender);
+  // Para os formatos comuns, o Blender só entra como reserva se já foi baixado antes.
+  if (RESERVA_BLENDER.has(tipo) && (await import('./blender.js')).blenderAceito()) tentativas.push(abrirBlender);
   if (!tentativas.length) throw new Error(ext === 'json' ? 'Este JSON não é um modelo 3D reconhecido (Blockbench, Bedrock, GeckoLib, Java, Epic Fight, glTF ou three.js).' : `O formato .${ext} não é reconhecido.`);
 
   let r, primeiro;
