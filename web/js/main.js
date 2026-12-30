@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BASE, Conjunto, lerSoltos, daLista, carregarTextura, IMAGENS } from './files.js';
 import { abrir, classificar, lerAnimacoesPara, EXTENSOES } from './loaders/index.js';
 import { Player } from './player.js';
-import { Viewer, FUNDOS } from './viewer.js';
+import { Viewer } from './viewer.js';
 import { MODOS, malhas } from './shading.js';
 import { medirModelo, verificar } from './checks.js';
 import { criarMaterial } from './loaders/blockbench.js';
@@ -14,7 +14,7 @@ import { LinhaDoTempo } from './ui/timeline.js';
 const player = new Player();
 const viewer = new Viewer($('#cena'), $('#rotulos'), player);
 const app = {
-  player, viewer, modelos: [], conjunto: new Conjunto(), atual: null, asset: null, medidas: null, problemas: [], pedido: 0,
+  player, viewer, modelos: [], conjunto: new Conjunto(), atual: null, asset: null, medidas: null, problemas: [], pedido: 0, opacidade: 1,
 
   /** Entrada única para arquivos soltos ou escolhidos. */
   async receber(lista) {
@@ -67,7 +67,7 @@ const app = {
       if (vez !== this.pedido) return;
       this.asset = asset;
       this.conjunto = item.conjunto;
-      est.opacidade = 1;
+      app.opacidade = 1;
       viewer.definir(asset);
       player.definirAsset(asset);
       this.medidas = medirModelo(asset, viewer);
@@ -181,10 +181,12 @@ const app = {
 
   modo(id) {
     viewer.sombreador.aplicar(id, viewer.esqueleto.selecionado);
-    if (est.opacidade < 1) transparencia(est.opacidade);
+    if (app.opacidade < 1) transparencia(app.opacidade);
     if (id === 'pesos' && !viewer.esqueleto.grupo.visible) this.ossos(true);
     viewer.pedir(); barra(); if (direita.aba === 'ossos') direita.montar();
   },
+  transparencia: (v) => { app.opacidade = v; transparencia(v); },
+
   /** Refaz o modo atual depois que um material mudou. */
   remodo() { const s = viewer.sombreador; s.restaurar(); s.cache.forEach((m) => m.dispose()); s.cache.clear(); this.modo(s.modo); },
 
@@ -238,34 +240,15 @@ viewer.aoSelecionarOsso = (o) => app.selecionarOsso(o, true);
 viewer.aoSelecionarMalha = (o) => app.selecionarMalha(o);
 
 // ---------- Barra de exibição ----------
-const est = { orto: false, opacidade: 1 };
 function barra() {
   const s = viewer.sombreador, e = viewer.esqueleto;
   const alterna = (t, liga, f, dica) => h('button.alterna', { 'aria-pressed': !!liga, onclick: f, title: dica }, t);
-  const abertos = new Set([...document.querySelectorAll('#barra details[open]')].map((d) => d.dataset.id));
-  const menu = (id, t, ...c) => h('details', { 'data-id': id, open: abertos.has(id), ontoggle: (ev) => { if (ev.target.open) document.querySelectorAll('#barra details[open]').forEach((d) => { if (d !== ev.target) d.open = false; }); } }, h('summary', {}, t), h('div.menu', {}, ...c));
-  const faixa = (t, min, max, passo, v, f) => h('label.controle', {}, h('span', {}, t), h('input', { type: 'range', min, max, step: passo, value: v, oninput: (ev) => f(+ev.target.value) }));
   $('#barra').replaceChildren(...[
     h('div.grupo', { role: 'radiogroup', 'aria-label': 'Modo de exibição' }, MODOS.map(([id, t, d], i) => h('button', { role: 'radio', 'aria-checked': s.modo === id, title: `${d} (${i + 1})`, onclick: () => app.modo(id) }, t))),
     alterna('Ossos', e.grupo.visible, () => app.ossos(), 'Mostrar o esqueleto (B)'),
     alterna('Arame', s.arame, () => { s.definirArame(!s.arame); viewer.pedir(); barra(); }, 'Mostrar as arestas (N)'),
-    e.grupo.visible && menu('esqueleto', 'Opções dos ossos',
-      h('fieldset', {}, h('legend', {}, 'Nomes'), [['selecao', 'Só o selecionado'], ['todos', 'Todos'], ['nenhum', 'Nenhum']].map(([v, t]) => h('label.marcar', {}, h('input', { type: 'radio', name: 'rot', checked: e.rotulos === v, onchange: () => { e.rotulos = v; viewer.pedir(); } }), t))),
-      h('label.marcar', {}, h('input', { type: 'checkbox', checked: e.eixos, onchange: (ev) => { e.eixos = ev.target.checked; viewer.pedir(); } }), 'Eixos de cada osso'),
-      faixa('Opacidade do modelo', 0.1, 1, 0.05, est.opacidade, (v) => { est.opacidade = v; transparencia(v); })),
-    menu('camera', 'Câmera',
-      h('div.opcoes', {}, [['frente', 'Frente'], ['tras', 'Costas'], ['esquerda', 'Esquerda'], ['direita', 'Direita'], ['cima', 'Cima'], ['baixo', 'Baixo']].map(([v, t]) => h('button', { onclick: () => viewer.cam.vista(v) }, t))),
-      h('button', { onclick: () => viewer.assentarCamera() }, 'Enquadrar modelo'),
-      h('label.marcar', {}, h('input', { type: 'checkbox', checked: est.orto, onchange: (ev) => { est.orto = ev.target.checked; viewer.cam.projecao(est.orto); } }), 'Sem perspectiva'),
-      faixa('Campo de visão', 15, 90, 1, viewer.cam.persp.fov, (v) => { const c = viewer.cam, k = Math.tan(c.persp.fov * Math.PI / 360); c.persp.fov = v; c.distQ *= k / Math.tan(v * Math.PI / 360); c.dist = c.distQ; viewer.pedir(); })),
-    menu('cena', 'Cenário',
-      h('fieldset', {}, h('legend', {}, 'Fundo'), h('div.fundos', {}, Object.entries(FUNDOS).map(([id, [t, a, b]]) => h('button', { 'aria-pressed': viewer.fundoAtual === id, style: { background: `linear-gradient(${a},${b})` }, title: t, 'aria-label': t, onclick: () => { viewer.fundo(id); localStorage.setItem('v3d.fundo', id); barra(); } })))),
-      faixa('Força da luz', 0, 2.5, 0.05, viewer.luz.forca, (v) => viewer.iluminar({ forca: v })),
-      faixa('Direção da luz', -3.14, 3.14, 0.02, viewer.luz.giro, (v) => viewer.iluminar({ giro: v })),
-      h('label.marcar', {}, h('input', { type: 'checkbox', checked: viewer.grade.visible, onchange: (ev) => { viewer.grade.visible = ev.target.checked; viewer.pedir(); } }), 'Grade no chão'),
-      h('label.marcar', {}, h('input', { type: 'checkbox', checked: viewer.sombra.visible, onchange: (ev) => { viewer.sombra.visible = viewer.sol.castShadow = ev.target.checked; viewer.pedir(); } }), 'Sombras'),
-      app.asset && h('label.marcar', {}, h('input', { type: 'checkbox', checked: viewer.palco.rotation.x !== 0, onchange: (ev) => { viewer.palco.rotation.x = ev.target.checked ? -Math.PI / 2 : 0; viewer.assentar(); } }), 'Modelo com Z para cima')),
-  ].filter(Boolean));
+  ]);
+  if (['camera', 'cenario'].includes(direita.aba)) direita.montar();
 }
 /** Deixa o modelo translúcido para enxergar os ossos por dentro, guardando os valores do arquivo. */
 function transparencia(v) {
@@ -278,7 +261,6 @@ function transparencia(v) {
   }
   viewer.pedir();
 }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#barra details')) document.querySelectorAll('#barra details[open]').forEach((d) => { d.open = false; }); });
 
 // ---------- Bússola ----------
 const EIXOS = [['x', '#ff5c66', [1, 0, 0]], ['y', '#80d95c', [0, 1, 0]], ['z', '#5c9eff', [0, 0, 1]]];
@@ -345,11 +327,31 @@ $('#b-captura').onclick = async () => {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); avisar('Imagem salva na pasta de downloads.');
 };
 
+// ---------- Tela cheia: só o modelo, com a mesma câmera, pose e animação ----------
+const telaCheia = () => document.body.classList.contains('tela-cheia');
+function mudarTela(liga) {
+  document.body.classList.toggle('tela-cheia', liga);
+  if (liga) { $('#cena').focus({ preventScroll: true }); mostrarSaida(); }
+}
+let sumir;
+function mostrarSaida() { const b = $('#b-sair'); b.classList.add('visivel'); clearTimeout(sumir); sumir = setTimeout(() => b.classList.remove('visivel'), 1800); }
+async function alternarTela() {
+  const liga = !telaCheia();
+  mudarTela(liga);
+  try {
+    if (liga) await $('#vista').requestFullscreen?.({ navigationUI: 'hide' });
+    else if (document.fullscreenElement) await document.exitFullscreen();
+  } catch { /* sem permissão para tela cheia: ocupa a janela inteira do navegador */ }
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) mudarTela(false); });
+$('#b-tela').onclick = $('#b-sair').onclick = alternarTela;
+$('#vista').addEventListener('pointermove', () => { if (telaCheia()) mostrarSaida(); });
+
 // ---------- Atalhos ----------
 const ATALHOS = {
   Câmera: [['Arrastar', 'Girar em volta do modelo'], ['Shift + arrastar ou botão do meio', 'Deslizar para os lados'], ['Botão direito + arrastar', 'Olhar em volta'], ['W A S D, Q E', 'Voar (Shift acelera)'], ['Roda do mouse', 'Aproximar do ponto sob o cursor'], ['Duplo clique', 'Focar naquela parte do modelo'], ['F', 'Enquadrar o modelo, ou o osso selecionado']],
   Animação: [['Espaço', 'Começar ou pausar'], ['↑ ↓', 'Animação anterior ou seguinte'], [', .', 'Quadro anterior ou seguinte'], ['L', 'Ligar ou desligar o loop']],
-  Exibição: [['1 a 6', 'Textura, sem luz, argila, normais, UV, pesos'], ['B', 'Ossos'], ['N', 'Arame'], ['G', 'Grade'], ['H', 'Esconder os painéis']],
+  Exibição: [['1 a 6', 'Textura, sem luz, argila, normais, UV, pesos'], ['B', 'Ossos'], ['N', 'Arame'], ['G', 'Grade'], ['H', 'Esconder os painéis'], ['T', 'Tela cheia, só com o modelo (Esc sai)']],
 };
 $('#b-ajuda').onclick = () => {
   const d = $('#d-ajuda');
@@ -367,7 +369,8 @@ addEventListener('keydown', (e) => {
     Space: () => { if (foco?.tagName === 'BUTTON' || foco?.tagName === 'SUMMARY') foco.blur(); player.alternar(); }, ArrowUp: () => vizinho(-1), ArrowDown: () => vizinho(1), Comma: () => linha.passo(-1), Period: () => linha.passo(1),
     KeyL: () => { player.loop = !player.loop; linha.atualizar(); }, KeyF: () => (viewer.esqueleto.selecionado ? viewer.focarOsso(viewer.esqueleto.selecionado) : viewer.assentarCamera()),
     KeyB: () => app.ossos(), KeyN: () => { viewer.sombreador.definirArame(!viewer.sombreador.arame); viewer.pedir(); barra(); }, KeyG: () => { viewer.grade.visible = !viewer.grade.visible; viewer.pedir(); barra(); },
-    KeyH: () => document.body.classList.toggle('sem-paineis'), Escape: () => (viewer.esqueleto.selecionado ? app.selecionarOsso(null) : app.selecionarMalha(null)),
+    KeyT: alternarTela,
+    KeyH: () => document.body.classList.toggle('sem-paineis'), Escape: () => (telaCheia() ? alternarTela() : viewer.esqueleto.selecionado ? app.selecionarOsso(null) : app.selecionarMalha(null)),
   };
   const f = acoes[e.code] ?? (/^(Digit|Numpad)[1-6]$/.test(e.code) ? () => app.modo(MODOS[+e.code.at(-1) - 1][0]) : null);
   if (f && !(foco?.type === 'range' && e.code.startsWith('Arrow'))) { e.preventDefault(); f(); }

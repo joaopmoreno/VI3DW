@@ -1,6 +1,7 @@
 // Painéis laterais: arquivos, animações, modelo, ossos, materiais e verificação.
 import * as THREE from 'three';
 import { h, icone, num, medida, tamanho, plural, avisar } from './dom.js';
+import { FUNDOS } from '../viewer.js';
 import { malhas } from '../shading.js';
 import { IMAGENS } from '../files.js';
 import { paraCanvas, abrirTextura } from './textura.js';
@@ -63,7 +64,10 @@ function prefixoComum(nomes) {
   return corte > 0 ? p.slice(0, corte + 1) : '';
 }
 
-const ABAS = [['modelo', 'Modelo'], ['ossos', 'Ossos'], ['materiais', 'Materiais'], ['verificacao', 'Verificação']];
+const ABAS = [['modelo', 'Modelo'], ['ossos', 'Ossos'], ['materiais', 'Materiais'], ['verificacao', 'Verificação'], ['camera', 'Câmera'], ['cenario', 'Cenário']];
+
+const faixa = (t, min, max, passo, v, f) => h('label.controle', {}, h('span', {}, t), h('input', { type: 'range', min, max, step: passo, value: v, oninput: (e) => f(+e.target.value) }));
+const marcar = (t, v, f) => h('label.marcar', {}, h('input', { type: 'checkbox', checked: v, onchange: (e) => f(e.target.checked) }), t);
 
 export class Direita {
   constructor(el, app) {
@@ -156,8 +160,36 @@ export class Direita {
           h('button.alterna', { 'aria-pressed': cam.seguir === sel, onclick: () => { cam.seguir = cam.seguir === sel ? null : sel; this.montar(); this.app.viewer.pedir(); } }, 'Seguir com a câmera'),
           h('button.alterna', { 'aria-pressed': this.app.viewer.sombreador.modo === 'pesos', onclick: () => this.app.modo(this.app.viewer.sombreador.modo === 'pesos' ? 'textura' : 'pesos') }, 'Ver pesos')));
     }
-    return [ficha, h('div.filtro', {}, h('input.busca', { type: 'search', placeholder: `Buscar em ${plural(e.nos.length, 'osso', 'ossos')}`, 'aria-label': 'Buscar osso', value: this.buscaOsso, oninput: (ev) => { this.buscaOsso = semAcento(ev.target.value); this.montar(); const c = this.corpo.querySelector('.filtro input'); c.focus(); c.setSelectionRange(99, 99); } }),
+    return [this.opcoesOssos(e), ficha, h('div.filtro', {}, h('input.busca', { type: 'search', placeholder: `Buscar em ${plural(e.nos.length, 'osso', 'ossos')}`, 'aria-label': 'Buscar osso', value: this.buscaOsso, oninput: (ev) => { this.buscaOsso = semAcento(ev.target.value); this.montar(); const c = this.corpo.querySelector('.filtro input'); c.focus(); c.setSelectionRange(99, 99); } }),
       !e.grupo.visible && h('button', { onclick: () => this.app.ossos(true) }, 'Mostrar no modelo')), lista];
+  }
+
+  opcoesOssos(e) {
+    const { viewer } = this.app;
+    return h('details', { open: !!this.opcoesAbertas, ontoggle: (x) => { this.opcoesAbertas = x.target.open; } }, h('summary', {}, 'Opções dos ossos'), h('div.menu', {},
+      h('fieldset', {}, h('legend', {}, 'Nomes'), [['selecao', 'Só o selecionado'], ['todos', 'Todos'], ['nenhum', 'Nenhum']].map(([v, t]) => h('label.marcar', {}, h('input', { type: 'radio', name: 'rot', checked: e.rotulos === v, onchange: () => { e.rotulos = v; viewer.pedir(); } }), t))),
+      marcar('Eixos de cada osso', e.eixos, (v) => { e.eixos = v; viewer.pedir(); }),
+      faixa('Opacidade do modelo', 0.1, 1, 0.05, this.app.opacidade, (v) => this.app.transparencia(v))));
+  }
+
+  _camera() {
+    const { viewer } = this.app, c = viewer.cam;
+    return [
+      secao('Ver de', null, h('div.vistas', {}, [['frente', 'Frente'], ['tras', 'Costas'], ['esquerda', 'Esquerda'], ['direita', 'Direita'], ['cima', 'Cima'], ['baixo', 'Baixo']].map(([v, t]) => h('button', { onclick: () => c.vista(v) }, t)), h('button.largo', { onclick: () => viewer.assentarCamera() }, 'Enquadrar modelo'))),
+      secao('Lente', null, h('div.ajustes', {}, marcar('Sem perspectiva', c.camera === c.orto, (v) => c.projecao(v)),
+        faixa('Campo de visão', 15, 90, 1, c.persp.fov, (v) => { const k = Math.tan(c.persp.fov * Math.PI / 360); c.persp.fov = v; c.distQ *= k / Math.tan(v * Math.PI / 360); c.dist = c.distQ; viewer.pedir(); }))),
+    ];
+  }
+
+  _cenario() {
+    const { viewer } = this.app;
+    return [
+      secao('Fundo', null, h('div.fundos', {}, Object.entries(FUNDOS).map(([id, [t, a, b]]) => h('button', { 'aria-pressed': viewer.fundoAtual === id, style: { background: `linear-gradient(${a},${b})` }, title: t, 'aria-label': t, onclick: () => { viewer.fundo(id); localStorage.setItem('v3d.fundo', id); this.montar(); } })))),
+      secao('Luz', null, h('div.ajustes', {}, faixa('Força', 0, 2.5, 0.05, viewer.luz.forca, (v) => viewer.iluminar({ forca: v })), faixa('Direção', -3.14, 3.14, 0.02, viewer.luz.giro, (v) => viewer.iluminar({ giro: v })),
+        marcar('Sombras', viewer.sombra.visible, (v) => { viewer.sombra.visible = viewer.sol.castShadow = v; viewer.pedir(); }))),
+      secao('Cena', null, h('div.ajustes', {}, marcar('Grade no chão', viewer.grade.visible, (v) => { viewer.grade.visible = v; viewer.pedir(); }),
+        marcar('Modelo com Z para cima', viewer.palco.rotation.x !== 0, (v) => { viewer.palco.rotation.x = v ? -Math.PI / 2 : 0; viewer.assentar(); }))),
+    ];
   }
 
   _materiais(a) {
