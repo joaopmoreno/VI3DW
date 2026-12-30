@@ -107,6 +107,7 @@ export class Viewer {
     this.cena.background?.dispose?.();
     this.cena.background = Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace });
     const claro = id === 'claro' || id === 'ceu';
+    document.body.classList.toggle('fundo-claro', claro);
     this.grade.material.uniforms.tom.value.set(claro ? '#3d3547' : '#f3e9d2');
     this.grade.material.uniforms.forca.value = claro ? 0.45 : 0.3;
     this.pedir();
@@ -189,6 +190,7 @@ export class Viewer {
     this.cam.redimensionar(w, h);
     this.largura = w; this.altura = h;
     this.pedir();
+    if (this.asset) this.desenhar(); // mudar o tamanho apaga a tela; redesenha já para não piscar
   }
 
   #quadro(agora) {

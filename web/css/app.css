@@ -87,10 +87,15 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--cora
 #bussola g{cursor:pointer}#bussola text{font:700 9px Archivo,sans-serif;fill:#1d1926;pointer-events:none}
 #estado{position:absolute;left:12px;bottom:9px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 
-#b-sair{display:none;position:absolute;top:12px;right:12px;opacity:0;transition:opacity .25s}
+#b-tela,#b-sair{position:absolute;right:8px;bottom:8px;padding:8px;background:none;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+#b-tela .icone,#b-sair .icone{width:22px;height:22px}
+#b-tela:hover,#b-sair:hover{background:none;color:var(--coral)}
+.fundo-claro #b-tela:not(:hover),.fundo-claro #b-sair:not(:hover){color:#2a2433;filter:none}
+.fundo-claro #estado{color:#2a2433;text-shadow:none}
+#b-sair{display:none;opacity:0;transition:opacity .25s}
 #b-sair.visivel,#b-sair:focus-visible{opacity:1}
 .tela-cheia #b-sair{display:grid}
-.tela-cheia #barra,.tela-cheia #bussola,.tela-cheia #estado{display:none}
+.tela-cheia #b-tela,.tela-cheia #barra,.tela-cheia #bussola,.tela-cheia #estado{display:none}
 .tela-cheia #vista{position:fixed;inset:0;z-index:10}
 .tela-cheia #vista:not(:hover) #b-sair:not(:focus-visible){opacity:0}
 
