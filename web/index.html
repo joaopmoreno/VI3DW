@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizador 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a2733'/%3E%3Cpath d='M9 25l1-9 13-9-6 14z' fill='%23f3e9d2'/%3E%3Cpath d='M9 25l8-4 6-14z' fill='%23c9bda2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="vazio">
+<header id="topo">
+  <div id="titulo"><strong id="nome">Visualizador 3D</strong><span id="subtitulo"></span></div>
+  <div class="acoes">
+    <button id="b-arquivos" class="principal">Abrir arquivos</button>
+    <button id="b-pasta">Abrir pasta</button>
+    <button id="b-captura" class="com-modelo">Salvar imagem</button>
+    <button id="b-ajuda" aria-haspopup="dialog">Atalhos</button>
+  </div>
+  <input type="file" id="i-arquivos" multiple hidden>
+  <input type="file" id="i-pasta" webkitdirectory hidden>
+  <input type="file" id="i-animacao" multiple hidden>
+  <input type="file" id="i-textura" accept="image/*,.tga,.dds,.exr" hidden>
+</header>
+
+<aside id="esquerda" aria-label="Arquivos e animações"></aside>
+
+<main id="vista">
+  <canvas id="cena" tabindex="0" aria-label="Visualização 3D. Arraste para girar, role para aproximar."></canvas>
+  <canvas id="rotulos" aria-hidden="true"></canvas>
+  <div id="barra" class="com-modelo" role="toolbar" aria-label="Exibição"></div>
+  <div id="bussola" class="com-modelo"></div>
+  <div id="estado" class="com-modelo"></div>
+  <section id="inicio">
+    <svg viewBox="0 0 360 170" aria-hidden="true">
+      <g stroke="#2a2733" stroke-width="1.5" stroke-linejoin="round">
+        <path fill="#d6c9ac" d="M28 128l28-26 72-66-54 82z"/><path fill="#f3e9d2" d="M28 128l22-34 78-58-72 66z"/>
+        <path fill="#d6c9ac" d="M128 36l18 30 68 60-86-46z"/><path fill="#f3e9d2" d="M128 36l34 14 52 76-68-60z"/>
+        <path fill="#ff7a6b" d="M214 126l28-6 86-68-66 28z"/><path fill="#e0604f" d="M214 126l40 4 74-78-86 68z"/>
+        <circle cx="28" cy="128" r="9" fill="#f3e9d2"/><circle cx="128" cy="36" r="9" fill="#f3e9d2"/><circle cx="214" cy="126" r="9" fill="#ff7a6b"/><circle cx="328" cy="52" r="7" fill="#f3e9d2"/>
+      </g>
+    </svg>
+    <h1>Solte um modelo aqui</h1>
+    <p>Pode soltar o modelo junto com texturas e animações, ou uma pasta inteira.</p>
+    <div class="acoes"><button class="principal" data-abrir="arquivos">Abrir arquivos</button><button data-abrir="pasta">Abrir pasta</button><button data-abrir="exemplo">Ver um exemplo</button></div>
+    <p class="formatos">Lê bbmodel, blend, iqm, dae, gltf, glb, fbx, json (Bedrock, GeckoLib, blocos Java, Epic Fight), obj, bvh, vrm, usd, md2, md3, md5, smd, x, ms3d, b3d, 3ds, stl, ply, vox e outros.</p>
+  </section>
+  <div id="carregando" hidden role="status"><span></span><p></p></div>
+  <div id="erro" hidden role="alert"></div>
+  <div id="soltar" hidden><p></p></div>
+</main>
+
+<aside id="direita" aria-label="Detalhes do modelo"></aside>
+<footer id="linha" class="com-modelo" aria-label="Linha do tempo"></footer>
+<div id="avisos" role="status" aria-live="polite"></div>
+<dialog id="d-textura"></dialog>
+<dialog id="d-ajuda"></dialog>
+</body>
+</html>
