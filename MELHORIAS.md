@@ -2,7 +2,7 @@
 
 Plano de melhorias do visualizador e do repositório, com base na análise do site publicado e na comparação com Mixamo, Sketchfab e Blender.
 
-**Situação em 30 de dezembro de 2026:** os itens marcados saíram na versão 1.0.0. O que está sem marca depende de configuração no GitHub, da conta de quem mantém o projeto ou de algo que não dá para testar daqui.
+**Situação em 30 de dezembro de 2026:** os itens marcados estão prontos, e os do site saíram na versão 1.0.0. O que está sem marca depende da conta de quem mantém o projeto ou de algo que não dá para testar daqui.
 
 - [O que corrigir](#o-que-corrigir)
 - [O que adicionar](#o-que-adicionar)
@@ -163,7 +163,7 @@ O repositório tem código organizado e publicação automática, mas faltava qu
 
 ### Primeira impressão
 
-- [ ] **Preencher a descrição, o link do site e os tópicos.** É o que aparece nas buscas e no topo da página. Esforço baixo. Textos prontos:
+- [x] **Preencher a descrição, o link do site e os tópicos.** É o que aparece nas buscas e no topo da página. Esforço baixo. Textos usados:
   - Descrição: `Visualizador 3D online para modelos e animações de jogos. Abre bbmodel, GeckoLib, blend, glTF, FBX, IQM e outros direto no navegador, sem enviar arquivos.`
   - Site: `https://joaopmoreno.github.io/VI3DW/`
   - Tópicos: `threejs` `webgl` `3d-viewer` `model-viewer` `animation` `skeletal-animation` `gamedev` `gltf` `fbx` `blockbench` `bbmodel` `geckolib` `minecraft` `javascript`
@@ -197,7 +197,7 @@ O repositório tem código organizado e publicação automática, mas faltava qu
 - [x] **`SECURITY.md`:** como avisar sobre uma falha de segurança em particular. Vale a pena porque o site lê arquivos de desconhecidos. Esforço baixo.
 - [x] **Modelo de pull request**, com uma lista curta: o que mudou, como foi testado e imagem. Esforço baixo.
 - [x] **`CODE_OF_CONDUCT.md`.** Usar o texto padrão do GitHub quando surgirem os primeiros colaboradores. Esforço baixo.
-- [ ] **Desligar a Wiki e os Projetos** enquanto estiverem vazios. Abas vazias passam a impressão de abandono. Esforço baixo.
+- [x] **Desligar a Wiki e os Projetos** enquanto estiverem vazios. Abas vazias passam a impressão de abandono. Esforço baixo.
 
 ### Qualidade e segurança
 
@@ -217,7 +217,7 @@ O repositório tem código organizado e publicação automática, mas faltava qu
 - [x] **Ligar o Dependabot** para avisar sobre versões novas das ações. Esforço baixo.
 - [x] **Registrar de onde veio cada biblioteca** de `web/vendor` e ter um script que atualize tudo. Esforço médio.
 - [x] **Remover leitores que o site não usa** de `web/vendor`. Esforço baixo.
-- [ ] **Proteger a `main`:** impedir apagar ou reescrever o histórico. Exigir pull request só quando houver mais gente. Esforço baixo.
+- [x] **Proteger a `main`:** impedir apagar ou reescrever o histórico. Exigir pull request só quando houver mais gente. Esforço baixo.
 - [ ] **Proteger a conta:** verificação em duas etapas, e-mail privado e bloqueio de envios que revelem o e-mail. Só a própria pessoa pode fazer. Esforço baixo.
 
 ### Versões
@@ -245,7 +245,6 @@ O repositório tem código organizado e publicação automática, mas faltava qu
 
 ## Próximos passos
 
-1. Preencher a página do repositório: descrição, tópicos, imagem de prévia e proteção da `main`.
-2. Conferir em um iPhone e em um Android de verdade.
-3. Cadastrar no Google Search Console e divulgar nas comunidades.
+1. Conferir em um iPhone e em um Android de verdade.
+2. Cadastrar no Google Search Console e divulgar nas comunidades.
 4. Decidir o que entra na 1.1 a partir dos problemas e ideias que chegarem pelas Issues.
