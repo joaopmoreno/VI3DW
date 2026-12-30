@@ -35,6 +35,7 @@ class Pagina(http.server.SimpleHTTPRequestHandler):
 
 
 def servir():
+    http.server.ThreadingHTTPServer.request_queue_size = 256  # o padrao (5) recusa parte dos modulos pedidos juntos
     sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Pagina))
     threading.Thread(target=sv.serve_forever, daemon=True).start()
     return "http://localhost:%d" % sv.server_address[1]

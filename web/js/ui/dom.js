@@ -1,10 +1,12 @@
-import { tr, local } from '../idioma.js';
+import { tr, talvez, local } from '../idioma.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 
 const TEXTOS = new Set(['title', 'placeholder', 'aria-label', 'label']);
 /** Texto vindo de um arquivo: aparece como está, sem tradução. */
 export const cru = (t) => document.createTextNode(String(t));
+/** Texto que pode ser do site ou do arquivo: traduz só se for conhecido. */
+export const misto = (t) => cru(talvez(String(t)));
 
 /** Cria elementos sem innerHTML: nomes vindos dos arquivos nunca viram HTML. */
 export function h(tag, props = {}, ...filhos) {
@@ -12,7 +14,7 @@ export function h(tag, props = {}, ...filhos) {
   const e = document.createElement(t || 'div');
   if (classes.length) e.className = classes.join(' ');
   for (const [k, bruto] of Object.entries(props ?? {})) {
-    const v = TEXTOS.has(k) ? tr(bruto) : bruto;
+    const v = TEXTOS.has(k) ? (bruto?.nodeType ? bruto.data : tr(bruto)) : bruto;
     if (v === undefined || v === null) continue;
     if (k.startsWith('aria-')) { e.setAttribute(k, String(v)); continue; }
     if (v === false) continue;

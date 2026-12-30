@@ -68,7 +68,7 @@ export function abaExportar(painel, app, a) {
       h('div.ajustes', {},
         h('div', {}, h('span.rotulo', {}, 'Largura'), opcoes([[320, cru('320')], [480, cru('480')], [720, cru('720')], [1080, cru('1080')]], estado.largura, (v) => { estado.largura = v; refazer(); })),
         h('div', {}, h('span.rotulo', {}, 'Quadros por segundo do GIF'), opcoes([[10, cru('10')], [20, cru('20')], [25, cru('25')], [100 / 3, cru('33')]], estado.fps, (v) => { estado.fps = v; refazer(); })),
-        anda && faixa('Repetições', 1, 6, 1, estado.voltas, (v) => { estado.voltas = v; }),
+        anda && faixa('Repetições', 1, 6, 1, estado.voltas, (v) => { estado.voltas = v; }, (v) => num(v)),
         marcar('Girar a câmera em volta', estado.giro || !anda, (v) => { estado.giro = v; refazer(); }),
         marcar('Mostrar a grade', estado.grade, (v) => { estado.grade = v; refazer(); }),
         marcar('Fundo transparente (GIF)', estado.transparente, (v) => { estado.transparente = v; refazer(); })),
@@ -89,7 +89,7 @@ export function abaExportar(painel, app, a) {
 
 function secaoLink(app) {
   const saida = h('div.opcoes', { hidden: true });
-  const campo = h('input.busca', { type: 'url', placeholder: 'https://…/modelo.glb', 'aria-label': 'Endereço do modelo', value: estado.link, oninput: (e) => { estado.link = e.target.value.trim(); saida.hidden = !/^https?:\/\/\S+\.\w+/.test(estado.link); } });
+  const campo = h('input.busca', { type: 'url', placeholder: cru('https://…/modelo.glb'), 'aria-label': 'Endereço do modelo', value: estado.link, oninput: (e) => { estado.link = e.target.value.trim(); saida.hidden = !/^https?:\/\/\S+\.\w+/.test(estado.link); } });
   saida.hidden = !/^https?:\/\/\S+\.\w+/.test(estado.link);
   const link = (extra = '') => `${location.origin}${location.pathname}?modelo=${encodeURIComponent(estado.link)}${extra}`;
   saida.append(h('button', { onclick: () => app.copiar(link(), 'Link copiado.') }, 'Copiar link'),

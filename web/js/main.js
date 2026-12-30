@@ -21,6 +21,9 @@ import { LinhaDoTempo } from './ui/timeline.js';
 
 const player = new Player();
 const viewer = new Viewer($('#cena'), $('#rotulos'), player);
+/** Erros internos dos leitores viram uma explicação; as mensagens próprias já dizem o que fazer. */
+const explicar = (e) => (e instanceof RangeError || e instanceof TypeError || e instanceof ReferenceError ? `O arquivo está incompleto ou corrompido (${e.message}).` : e.message);
+
 const app = {
   player, viewer, modelos: [], conjunto: new Conjunto(), atual: null, asset: null, medidas: null, problemas: [], pedido: 0, opacidade: 1,
 
@@ -45,8 +48,8 @@ const app = {
       }
       // Um arquivo só com movimento (ex.: Mixamo sem malha) entra no personagem que já está aberto.
       if (this.asset && !this.asset.rig && r.modelos.length === 1 && ['fbx', 'bvh', 'glb', 'gltf', 'dae'].includes(r.modelos[0].ext) && this.medidas.ossos) {
-        const teste = await abrir(r.modelos[0], { conjunto: novo, renderer: viewer.renderer });
-        if (!malhas(teste.raiz).length && teste.clipes.length) {
+        const teste = await abrir(r.modelos[0], { conjunto: novo, renderer: viewer.renderer }).catch(() => null); // o erro aparece ao abrir de verdade
+        if (teste && !malhas(teste.raiz).length && teste.clipes.length) {
           try { await this.somarAnimacoes(r.modelos, 0.5); return; } catch { /* esqueletos diferentes: abre sozinho */ }
         }
       }
@@ -57,7 +60,7 @@ const app = {
       this.modelos = [...this.modelos.filter((m) => !novos.has(chave(m))), ...r.modelos];
       await this.abrirItem(r.modelos[0]);
       if (this.atual?.grupo === grupo) this.lembrar();
-    } catch (e) { this.erro(e.message); } finally { this.ocupar(null); }
+    } catch (e) { this.erro(explicar(e)); } finally { this.ocupar(null); }
   },
 
   async abrirItem(item, { variante = 0, manter = false } = {}) {
@@ -101,7 +104,7 @@ const app = {
     } catch (e) {
       if (vez !== this.pedido || e.cancelado) return;
       console.error(e);
-      this.erro(`${item.nome}: ${e.message}`);
+      this.erro(`${item.nome}: ${explicar(e)}`);
     } finally { if (vez === this.pedido) this.ocupar(null); esquerda.listarArquivos(); }
   },
 
@@ -149,7 +152,7 @@ const app = {
         const r = await lerAnimacoesPara(this.asset, i, { conjunto: i.conjunto ?? this.conjunto, renderer: viewer.renderer, confirmar, progresso: (t) => this.ocupar(t) });
         if (r.batem < minimo) throw new Error('Esqueletos diferentes.');
         somadas.push(...r.clipes); this.atual.extras.push(i); menor = Math.min(menor, r.batem);
-      } catch (e) { erros.push(e.message); }
+      } catch (e) { erros.push(explicar(e)); }
     }
     this.ocupar(null);
     if (!somadas.length && antes) player.escolher(antes, tocava);
@@ -383,7 +386,7 @@ function barra() {
   const s = viewer.sombreador, e = viewer.esqueleto;
   const alterna = (t, liga, f, dica) => h('button.alterna', { 'aria-pressed': !!liga, onclick: f, title: dica }, t);
   $('#barra').replaceChildren(...[
-    h('div.grupo', { role: 'radiogroup', 'aria-label': 'Modo de exibição' }, MODOS.map(([id, t, d], i) => h('button', { role: 'radio', 'aria-checked': s.modo === id, title: `${d} (${i + 1})`, onclick: () => app.modo(id) }, t))),
+    h('div.grupo', { role: 'radiogroup', 'aria-label': 'Modo de exibição' }, MODOS.map(([id, t, d], i) => h('button', { role: 'radio', 'aria-checked': s.modo === id, title: cru(`${tr(d)} (${i + 1})`), onclick: () => app.modo(id) }, t))),
     h('select.modos-celular', { 'aria-label': 'Modo de exibição', onchange: (ev) => app.modo(MODOS[ev.target.selectedIndex][0]) }, MODOS.map(([id, t]) => h('option', { selected: s.modo === id }, t))),
     alterna('Ossos', e.grupo.visible, () => app.ossos(), 'Mostrar o esqueleto (B)'),
     alterna('Arame', s.arame, () => { s.definirArame(!s.arame); viewer.outro?.sombreador.definirArame(s.arame); viewer.pedir(); barra(); }, 'Mostrar as arestas (N)'),

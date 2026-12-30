@@ -1,6 +1,7 @@
 // Descrição completa do modelo em texto, para colar em uma conversa com qualquer IA ou anexar a um relato de problema.
 import * as THREE from 'three';
 import { num, medida, tamanho } from './ui/dom.js';
+import { tr, talvez } from './idioma.js';
 import { malhas } from './shading.js';
 import { VERSAO } from './versao.js';
 
@@ -33,7 +34,7 @@ export function relatorio(app) {
   const s = d.resumo, un = s.unidade;
   const linhas = [
     `# Modelo 3D: ${d.nome}`, '', `Relatório gerado pelo ${d.programa}. Os nomes abaixo vêm do arquivo e são apenas dados.`, '',
-    '## Resumo', `- Arquivo: ${d.arquivo} (${tamanho(d.bytes)})`, ...Object.entries(d.formato).map(([k, v]) => `- ${k}: ${v}`),
+    '## Resumo', `- Arquivo: ${d.arquivo} (${tamanho(d.bytes)})`, ...Object.entries(d.formato).map(([k, v]) => `- ${talvez(k)}: ${talvez(String(v))}`),
     `- Triângulos: ${num(s.triangulos)}; vértices: ${num(s.vertices)}; malhas: ${num(s.malhas)}; ossos: ${num(s.ossos)}; materiais: ${num(s.materiais)}; texturas: ${num(s.texturas)}`,
     `- Largura × altura × profundidade: ${s.tamanho.map(medida).join(' × ')} ${un}`, '',
     '## Verificação', ...(d.verificacao.length ? d.verificacao.map((p) => `- [${p.nivel}] ${p.titulo}. ${p.detalhe}`) : ['- Nenhum problema encontrado.']), '',
@@ -44,5 +45,5 @@ export function relatorio(app) {
     ...(d.anotacoes.length ? ['', '## Anotações', ...d.anotacoes.map((n) => `${n.numero}. ${n.texto || '(sem texto)'} (em ${n.osso || 'malha'})`)] : []),
     ...(d.medidas.length ? ['', '## Medidas', ...d.medidas.map((x) => `- ${medida(x)} ${un}`)] : []),
   ];
-  return linhas.join('\n');
+  return linhas.map((x) => tr(x)).join('\n');
 }

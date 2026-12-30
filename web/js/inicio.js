@@ -8,11 +8,16 @@ for (const a of ['title', 'aria-label', 'placeholder']) for (const e of document
 
 let tem = false;
 try { tem = !!document.createElement('canvas').getContext('webgl2'); } catch { /* tratado abaixo */ }
-if (tem) await import('./main.js');
-else {
+const impedir = (titulo, texto) => {
   const s = document.querySelector('#inicio');
-  s.querySelector('h1').textContent = tr('Este navegador não mostra 3D');
-  s.querySelector('p').textContent = tr('O visualizador precisa do WebGL 2. Atualize o navegador, ligue a aceleração de vídeo nas configurações dele ou tente no Chrome, Edge ou Firefox.');
+  s.querySelector('h1').textContent = tr(titulo);
+  s.querySelector('p').textContent = tr(texto);
   s.querySelector('.acoes').remove();
   document.querySelector('#topo .acoes').remove();
-}
+};
+if (tem) {
+  try { await import('./main.js'); } catch (e) {
+    impedir('O site não carregou por completo', 'Confira a sua internet e recarregue a página.');
+    throw e;
+  }
+} else impedir('Este navegador não mostra 3D', 'O visualizador precisa do WebGL 2. Atualize o navegador, ligue a aceleração de vídeo nas configurações dele ou tente no Chrome, Edge ou Firefox.');

@@ -325,6 +325,10 @@ def ligacoes(t, b, base):
     pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_selector("#nova-versao", timeout=5000)
     t.ok("versão nova" in pg.inner_text("#nova-versao"), "avisa quando ha versao nova")
+    # Parte do site nao baixou
+    c = b.new_context(locale="pt-BR"); c.route("**/js/viewer.js", lambda r: r.abort()); pg = c.new_page()
+    pg.goto(base + "/VI3DW/"); pg.wait_for_function("document.querySelector('#inicio h1').textContent.includes('completo')", timeout=8000)
+    t.ok("recarregue a página" in pg.inner_text("#inicio"), "queda de internet no carregamento e explicada")
     # Sem WebGL
     c = b.new_context(locale="pt-BR"); pg = c.new_page()
     pg.add_init_script("HTMLCanvasElement.prototype.getContext = () => null;")
@@ -342,6 +346,9 @@ def ingles(t, b, base):
     for bt, fechar in (("#b-ajuda", "#d-ajuda"), ("#b-sobre", "#d-sobre")):
         pg.click(bt); pg.wait_for_timeout(100); ev("(d) => document.querySelector(d).close()", fechar)
     ev("async () => { await v3d.receber([{ file: new File(['x'], 'a.txt'), caminho: 'a.txt' }]); await v3d.receber([{ file: new File(['x'], 'a.glb'), caminho: 'a.glb' }]); }")
+    ev("async () => { await abre('heroi.glb'); v3d.viewer.marcacoes.notas.push({ texto: '', ancora: { no: osso('cabeca'), local: osso('cabeca').position.clone() } }); }")
+    r = ev("async () => (await import('/VI3DW/js/relatorio.js')).relatorio(v3d)")
+    t.ok("## Bones (10)" in r and "- mao_r (parent: braco_r): position" in r and "- Triangles: 108;" in r and "- File: heroi.glb" in r and not [c for c in "ãõçéê" if c in r], "relatorio em ingles", r)
     faltas = ev("async () => [...(await import('/VI3DW/js/idioma.js')).faltas]")
     t.ok(not faltas, "todos os textos tem traducao", faltas)
     resto = ev("[...document.querySelectorAll('body *')].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)).filter((x) => /[ãõçáéíóúâêô]/i.test(x))")

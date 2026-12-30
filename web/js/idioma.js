@@ -21,6 +21,13 @@ export function trocarIdioma(novo) {
   location.href = u.href;
 }
 
+/** Traduz se o texto for conhecido; senão devolve como veio, sem registrar falta. */
+export function talvez(s) {
+  const tinha = faltas.has(s.trim()), r = tr(s);
+  if (!tinha) faltas.delete(s.trim());
+  return r;
+}
+
 /** Traduz um texto da interface. Nomes vindos de arquivos passam por cru() e nunca chegam aqui. */
 export function tr(s) {
   if (!exatos || typeof s !== 'string' || !/\p{L}/u.test(s)) return s;

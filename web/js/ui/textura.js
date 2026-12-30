@@ -1,5 +1,5 @@
 // Miniaturas e janela de textura com o contorno das UVs.
-import { h, $, num } from './dom.js';
+import { h, cru, $, num } from './dom.js';
 import { malhas } from '../shading.js';
 
 /** Converte qualquer textura legível em canvas. */
@@ -41,7 +41,7 @@ export function abrirTextura(asset, mat, slot, tex) {
   };
   desenhar();
   d.replaceChildren(
-    h('header', {}, h('strong', {}, tex.name || slot), h('span', {}, `${num(tex.image?.width)} × ${num(tex.image?.height)} pixels`),
+    h('header', {}, h('strong', {}, tex.name ? cru(tex.name) : slot), h('span', {}, `${num(tex.image?.width)} × ${num(tex.image?.height)} pixels`),
       h('label', {}, h('input', { type: 'checkbox', checked: true, onchange: (e) => { uv = e.target.checked; desenhar(); } }), 'Mostrar UVs'),
       h('button', { onclick: () => { zoom = Math.max(0.5, zoom / 1.5); desenhar(); } }, 'Menor'), h('button', { onclick: () => { zoom = Math.min(8, zoom * 1.5); desenhar(); } }, 'Maior'),
       h('button', { onclick: () => d.close() }, 'Fechar')),
